@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="View\View.csproj" Id="66b643a2-38f2-405d-bc5c-9bc44e0ad54d" />
+  <Project Path="Controller\Controller.csproj" Id="cc32ceff-ea3d-4305-9545-ef35625b31cf" />
+  <Project Path="Model\Model.csproj" Id="fedd13eb-3d0a-481b-ba62-189797406776" />
+</Solution>
