@@ -1,6 +1,6 @@
 ﻿using Controller.Data;
 using Controller.Security;
-using Life_alanceModel;
+using LifeBalance.Models;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Threading.Tasks;
