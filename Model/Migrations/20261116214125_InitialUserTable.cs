@@ -1,7 +1,7 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
-namespace Life_alanceModel.Migrations
+namespace LifeBalance.Models.Migrations
 {
     public partial class InitialUserTable : Migration
     {

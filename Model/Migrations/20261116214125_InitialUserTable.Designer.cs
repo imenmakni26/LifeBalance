@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Model.Data;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
-namespace Life_alanceModel.Migrations
+namespace LifeBalance.Models.Migrations
 {
     [DbContext(typeof(LifeBalanceDbContext))]
     [Migration("20261116214125_InitialUserTable")]
@@ -21,7 +21,7 @@ namespace Life_alanceModel.Migrations
                 .HasAnnotation("ProductVersion", "3.1.18")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            modelBuilder.Entity("Life_alanceModel.User", b =>
+            modelBuilder.Entity("LifeBalance.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

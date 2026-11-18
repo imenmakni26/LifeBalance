@@ -1,15 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Life_alanceModel
+namespace LifeBalance.Models
 {
+    [Table("users")]
     public class User
     {
-        [Key]
+        [Key, DatabaseGenerated(DatabaseGeneratedOption.None)]
         public Guid Id { get; set; }
 
         [Required, MaxLength(100)]
@@ -18,7 +16,7 @@ namespace Life_alanceModel
         [Required, MaxLength(150)]
         public string Email { get; set; }
 
-        [Required]
+        [Required, MaxLength(255)]
         public string PasswordHash { get; set; }
 
         public int AccessFailedCount { get; set; }

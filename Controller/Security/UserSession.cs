@@ -1,4 +1,4 @@
-﻿using Life_alanceModel;
+﻿using LifeBalance.Models;
 using System;
 
 namespace Controller.Security
