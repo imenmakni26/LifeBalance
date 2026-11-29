@@ -1,0 +1,1443 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+  <!-- EF Runtime content -->
+  <edmx:Runtime>
+    <!-- SSDL content -->
+    <edmx:StorageModels>
+      <Schema Namespace="LifeBalanceDBModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+        <EntityType Name="Budgets">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="CategorieId" Type="uniqueidentifier" />
+          <Property Name="MontantLimite" Type="decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="DateDebut" Type="date" Nullable="false" />
+          <Property Name="DateFin" Type="date" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Categories">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="TypeCategorie" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="ColonnesTaches">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="TableauId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="Position" Type="int" Nullable="false" />
+          <Property Name="EstTerminee" Type="bit" Nullable="false" />
+        </EntityType>
+        <EntityType Name="ComptesFinanciers">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="TypeCompte" Type="int" Nullable="false" />
+          <Property Name="SoldeInitial" Type="decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="Devise" Type="nvarchar" MaxLength="3" Nullable="false" />
+          <Property Name="EstArchive" Type="bit" Nullable="false" />
+        </EntityType>
+        <EntityType Name="ContributionsEpargne">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="ObjectifEpargneId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Montant" Type="decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="DateContribution" Type="date" Nullable="false" />
+          <Property Name="Note" Type="nvarchar" MaxLength="250" />
+          <Property Name="TransactionId" Type="uniqueidentifier" />
+        </EntityType>
+        <EntityType Name="EnregistrementsIdempotence">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Operation" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="Cle" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="EmpreinteRequete" Type="nvarchar" MaxLength="64" Nullable="false" />
+          <Property Name="CodeStatutReponse" Type="int" Nullable="false" />
+          <Property Name="CorpsReponse" Type="nvarchar(max)" Nullable="false" />
+          <Property Name="DateCreation" Type="datetimeoffset" Precision="7" Nullable="false" />
+          <Property Name="DateExpiration" Type="datetimeoffset" Precision="7" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Habitudes">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="Description" Type="nvarchar(max)" />
+          <Property Name="Frequence" Type="int" Nullable="false" />
+          <Property Name="DateDebut" Type="date" Nullable="false" />
+          <Property Name="EstActive" Type="bit" Nullable="false" />
+        </EntityType>
+        <EntityType Name="ObjectifsEpargne">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="Description" Type="nvarchar(max)" />
+          <Property Name="MontantCible" Type="decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="DateLimite" Type="date" />
+          <Property Name="DateCreation" Type="datetimeoffset" Precision="7" Nullable="false" />
+          <Property Name="Statut" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="ObjectifsPersonnels">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="Description" Type="nvarchar(max)" />
+          <Property Name="DateCible" Type="date" />
+          <Property Name="Statut" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="PaiementsPlanifies">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="CategorieId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="Montant" Type="decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="DateEcheance" Type="date" Nullable="false" />
+          <Property Name="Statut" Type="int" Nullable="false" />
+          <Property Name="TransactionId" Type="uniqueidentifier" />
+          <Property Name="VersionLigne" Type="timestamp" StoreGeneratedPattern="Computed" Nullable="false" />
+        </EntityType>
+        <EntityType Name="RealisationsHabitudes">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="HabitudeId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="RealiseLe" Type="date" Nullable="false" />
+        </EntityType>
+        <EntityType Name="TableauxTaches">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="UtilisateurId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="Description" Type="nvarchar(max)" />
+          <Property Name="DateCreation" Type="datetimeoffset" Precision="7" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Taches">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="ColonneId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="CategorieId" Type="uniqueidentifier" />
+          <Property Name="Titre" Type="nvarchar" MaxLength="200" Nullable="false" />
+          <Property Name="Description" Type="nvarchar(max)" />
+          <Property Name="Priorite" Type="int" Nullable="false" />
+          <Property Name="DateEcheance" Type="date" />
+          <Property Name="DureeEstimeeMinutes" Type="int" />
+          <Property Name="Position" Type="int" Nullable="false" />
+          <Property Name="DateCreation" Type="datetimeoffset" Precision="7" Nullable="false" />
+          <Property Name="DateCompletion" Type="datetimeoffset" Precision="7" />
+        </EntityType>
+        <EntityType Name="TachesObjectifs">
+          <Key>
+            <PropertyRef Name="TacheId" />
+            <PropertyRef Name="ObjectifId" />
+          </Key>
+          <Property Name="TacheId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="ObjectifId" Type="uniqueidentifier" Nullable="false" />
+        </EntityType>
+        <EntityType Name="TransactionsFinancieres">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="CompteFinancierId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="CategorieId" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="Type" Type="int" Nullable="false" />
+          <Property Name="Montant" Type="decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="Description" Type="nvarchar" MaxLength="250" Nullable="false" />
+          <Property Name="DateTransaction" Type="date" Nullable="false" />
+          <Property Name="DateCreation" Type="datetimeoffset" Precision="7" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Utilisateurs">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="uniqueidentifier" Nullable="false" />
+          <Property Name="NomUtilisateur" Type="nvarchar" MaxLength="256" />
+          <Property Name="NomUtilisateurNormalise" Type="nvarchar" MaxLength="256" />
+          <Property Name="Email" Type="nvarchar" MaxLength="256" />
+          <Property Name="EmailNormalise" Type="nvarchar" MaxLength="256" />
+          <Property Name="EmailConfirme" Type="bit" Nullable="false" />
+          <Property Name="HashMotDePasse" Type="nvarchar(max)" />
+          <Property Name="JetonsSecurite" Type="nvarchar(max)" />
+          <Property Name="JetonsConcurrence" Type="nvarchar(max)" />
+          <Property Name="NumeroTelephone" Type="nvarchar(max)" />
+          <Property Name="TelephoneConfirme" Type="bit" Nullable="false" />
+          <Property Name="AuthentificationDeuxFacteurs" Type="bit" Nullable="false" />
+          <Property Name="FinVerrouillage" Type="datetimeoffset" Precision="7" />
+          <Property Name="VerrouillageActif" Type="bit" Nullable="false" />
+          <Property Name="NombreEchecsAcces" Type="int" Nullable="false" />
+        </EntityType>
+        <Association Name="FK_Budgets_Categories_CategorieId">
+          <End Role="Categories" Type="Self.Categories" Multiplicity="0..1" />
+          <End Role="Budgets" Type="Self.Budgets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categories">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Budgets">
+              <PropertyRef Name="CategorieId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Budgets_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="Budgets" Type="Self.Budgets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Budgets">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Categories_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="Categories" Type="Self.Categories" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Categories">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ColonnesTaches_TableauxTaches_TableauId">
+          <End Role="TableauxTaches" Type="Self.TableauxTaches" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ColonnesTaches" Type="Self.ColonnesTaches" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TableauxTaches">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ColonnesTaches">
+              <PropertyRef Name="TableauId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ComptesFinanciers_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ComptesFinanciers" Type="Self.ComptesFinanciers" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ComptesFinanciers">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ContributionsEpargne_ObjectifsEpargne_ObjectifEpargneId">
+          <End Role="ObjectifsEpargne" Type="Self.ObjectifsEpargne" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ContributionsEpargne" Type="Self.ContributionsEpargne" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ObjectifsEpargne">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ContributionsEpargne">
+              <PropertyRef Name="ObjectifEpargneId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ContributionsEpargne_TransactionsFinancieres_TransactionId">
+          <End Role="TransactionsFinancieres" Type="Self.TransactionsFinancieres" Multiplicity="0..1" />
+          <End Role="ContributionsEpargne" Type="Self.ContributionsEpargne" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TransactionsFinancieres">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ContributionsEpargne">
+              <PropertyRef Name="TransactionId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_EnregistrementsIdempotence_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="EnregistrementsIdempotence" Type="Self.EnregistrementsIdempotence" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="EnregistrementsIdempotence">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Habitudes_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="Habitudes" Type="Self.Habitudes" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Habitudes">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ObjectifsEpargne_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ObjectifsEpargne" Type="Self.ObjectifsEpargne" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ObjectifsEpargne">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ObjectifsPersonnels_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ObjectifsPersonnels" Type="Self.ObjectifsPersonnels" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ObjectifsPersonnels">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementsPlanifies_Categories_CategorieId">
+          <End Role="Categories" Type="Self.Categories" Multiplicity="1" />
+          <End Role="PaiementsPlanifies" Type="Self.PaiementsPlanifies" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categories">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="PaiementsPlanifies">
+              <PropertyRef Name="CategorieId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementsPlanifies_TransactionsFinancieres_TransactionId">
+          <End Role="TransactionsFinancieres" Type="Self.TransactionsFinancieres" Multiplicity="0..1" />
+          <End Role="PaiementsPlanifies" Type="Self.PaiementsPlanifies" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TransactionsFinancieres">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="PaiementsPlanifies">
+              <PropertyRef Name="TransactionId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementsPlanifies_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="PaiementsPlanifies" Type="Self.PaiementsPlanifies" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="PaiementsPlanifies">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_RealisationsHabitudes_Habitudes_HabitudeId">
+          <End Role="Habitudes" Type="Self.Habitudes" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="RealisationsHabitudes" Type="Self.RealisationsHabitudes" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Habitudes">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="RealisationsHabitudes">
+              <PropertyRef Name="HabitudeId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_TableauxTaches_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="TableauxTaches" Type="Self.TableauxTaches" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="TableauxTaches">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Taches_Categories_CategorieId">
+          <End Role="Categories" Type="Self.Categories" Multiplicity="0..1" />
+          <End Role="Taches" Type="Self.Taches" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categories">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Taches">
+              <PropertyRef Name="CategorieId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Taches_ColonnesTaches_ColonneId">
+          <End Role="ColonnesTaches" Type="Self.ColonnesTaches" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="Taches" Type="Self.Taches" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ColonnesTaches">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Taches">
+              <PropertyRef Name="ColonneId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_TachesObjectifs_ObjectifsPersonnels_ObjectifId">
+          <End Role="ObjectifsPersonnels" Type="Self.ObjectifsPersonnels" Multiplicity="1" />
+          <End Role="TachesObjectifs" Type="Self.TachesObjectifs" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ObjectifsPersonnels">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="TachesObjectifs">
+              <PropertyRef Name="ObjectifId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_TachesObjectifs_Taches_TacheId">
+          <End Role="Taches" Type="Self.Taches" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="TachesObjectifs" Type="Self.TachesObjectifs" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Taches">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="TachesObjectifs">
+              <PropertyRef Name="TacheId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_TransactionsFinancieres_Categories_CategorieId">
+          <End Role="Categories" Type="Self.Categories" Multiplicity="1" />
+          <End Role="TransactionsFinancieres" Type="Self.TransactionsFinancieres" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categories">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="TransactionsFinancieres">
+              <PropertyRef Name="CategorieId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <!--Erreurs détectées durant la génération :
+avertissement 6035: La relation 'FK_TransactionsFinancieres_Categories_CategorieId_Type' a des colonnes qui ne font pas partie de la clé de la table du côté primaire de la relation. La relation a été exclue.
+        <Association Name="FK_TransactionsFinancieres_Categories_CategorieId_Type" />-->
+        <Association Name="FK_TransactionsFinancieres_ComptesFinanciers_CompteFinancierId">
+          <End Role="ComptesFinanciers" Type="Self.ComptesFinanciers" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="TransactionsFinancieres" Type="Self.TransactionsFinancieres" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ComptesFinanciers">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="TransactionsFinancieres">
+              <PropertyRef Name="CompteFinancierId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="LifeBalanceDBModelStoreContainer">
+          <EntitySet Name="Budgets" EntityType="Self.Budgets" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Categories" EntityType="Self.Categories" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ColonnesTaches" EntityType="Self.ColonnesTaches" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ComptesFinanciers" EntityType="Self.ComptesFinanciers" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ContributionsEpargne" EntityType="Self.ContributionsEpargne" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="EnregistrementsIdempotence" EntityType="Self.EnregistrementsIdempotence" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Habitudes" EntityType="Self.Habitudes" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ObjectifsEpargne" EntityType="Self.ObjectifsEpargne" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ObjectifsPersonnels" EntityType="Self.ObjectifsPersonnels" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="PaiementsPlanifies" EntityType="Self.PaiementsPlanifies" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="RealisationsHabitudes" EntityType="Self.RealisationsHabitudes" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="TableauxTaches" EntityType="Self.TableauxTaches" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Taches" EntityType="Self.Taches" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="TachesObjectifs" EntityType="Self.TachesObjectifs" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="TransactionsFinancieres" EntityType="Self.TransactionsFinancieres" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Utilisateurs" EntityType="Self.Utilisateurs" Schema="dbo" store:Type="Tables" />
+          <AssociationSet Name="FK_Budgets_Categories_CategorieId" Association="Self.FK_Budgets_Categories_CategorieId">
+            <End Role="Categories" EntitySet="Categories" />
+            <End Role="Budgets" EntitySet="Budgets" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Budgets_Utilisateurs_UtilisateurId" Association="Self.FK_Budgets_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="Budgets" EntitySet="Budgets" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Categories_Utilisateurs_UtilisateurId" Association="Self.FK_Categories_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="Categories" EntitySet="Categories" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ColonnesTaches_TableauxTaches_TableauId" Association="Self.FK_ColonnesTaches_TableauxTaches_TableauId">
+            <End Role="TableauxTaches" EntitySet="TableauxTaches" />
+            <End Role="ColonnesTaches" EntitySet="ColonnesTaches" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ComptesFinanciers_Utilisateurs_UtilisateurId" Association="Self.FK_ComptesFinanciers_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="ComptesFinanciers" EntitySet="ComptesFinanciers" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ContributionsEpargne_ObjectifsEpargne_ObjectifEpargneId" Association="Self.FK_ContributionsEpargne_ObjectifsEpargne_ObjectifEpargneId">
+            <End Role="ObjectifsEpargne" EntitySet="ObjectifsEpargne" />
+            <End Role="ContributionsEpargne" EntitySet="ContributionsEpargne" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ContributionsEpargne_TransactionsFinancieres_TransactionId" Association="Self.FK_ContributionsEpargne_TransactionsFinancieres_TransactionId">
+            <End Role="TransactionsFinancieres" EntitySet="TransactionsFinancieres" />
+            <End Role="ContributionsEpargne" EntitySet="ContributionsEpargne" />
+          </AssociationSet>
+          <AssociationSet Name="FK_EnregistrementsIdempotence_Utilisateurs_UtilisateurId" Association="Self.FK_EnregistrementsIdempotence_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="EnregistrementsIdempotence" EntitySet="EnregistrementsIdempotence" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Habitudes_Utilisateurs_UtilisateurId" Association="Self.FK_Habitudes_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="Habitudes" EntitySet="Habitudes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ObjectifsEpargne_Utilisateurs_UtilisateurId" Association="Self.FK_ObjectifsEpargne_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="ObjectifsEpargne" EntitySet="ObjectifsEpargne" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ObjectifsPersonnels_Utilisateurs_UtilisateurId" Association="Self.FK_ObjectifsPersonnels_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="ObjectifsPersonnels" EntitySet="ObjectifsPersonnels" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementsPlanifies_Categories_CategorieId" Association="Self.FK_PaiementsPlanifies_Categories_CategorieId">
+            <End Role="Categories" EntitySet="Categories" />
+            <End Role="PaiementsPlanifies" EntitySet="PaiementsPlanifies" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementsPlanifies_TransactionsFinancieres_TransactionId" Association="Self.FK_PaiementsPlanifies_TransactionsFinancieres_TransactionId">
+            <End Role="TransactionsFinancieres" EntitySet="TransactionsFinancieres" />
+            <End Role="PaiementsPlanifies" EntitySet="PaiementsPlanifies" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementsPlanifies_Utilisateurs_UtilisateurId" Association="Self.FK_PaiementsPlanifies_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="PaiementsPlanifies" EntitySet="PaiementsPlanifies" />
+          </AssociationSet>
+          <AssociationSet Name="FK_RealisationsHabitudes_Habitudes_HabitudeId" Association="Self.FK_RealisationsHabitudes_Habitudes_HabitudeId">
+            <End Role="Habitudes" EntitySet="Habitudes" />
+            <End Role="RealisationsHabitudes" EntitySet="RealisationsHabitudes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TableauxTaches_Utilisateurs_UtilisateurId" Association="Self.FK_TableauxTaches_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="TableauxTaches" EntitySet="TableauxTaches" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Taches_Categories_CategorieId" Association="Self.FK_Taches_Categories_CategorieId">
+            <End Role="Categories" EntitySet="Categories" />
+            <End Role="Taches" EntitySet="Taches" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Taches_ColonnesTaches_ColonneId" Association="Self.FK_Taches_ColonnesTaches_ColonneId">
+            <End Role="ColonnesTaches" EntitySet="ColonnesTaches" />
+            <End Role="Taches" EntitySet="Taches" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TachesObjectifs_ObjectifsPersonnels_ObjectifId" Association="Self.FK_TachesObjectifs_ObjectifsPersonnels_ObjectifId">
+            <End Role="ObjectifsPersonnels" EntitySet="ObjectifsPersonnels" />
+            <End Role="TachesObjectifs" EntitySet="TachesObjectifs" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TachesObjectifs_Taches_TacheId" Association="Self.FK_TachesObjectifs_Taches_TacheId">
+            <End Role="Taches" EntitySet="Taches" />
+            <End Role="TachesObjectifs" EntitySet="TachesObjectifs" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TransactionsFinancieres_Categories_CategorieId" Association="Self.FK_TransactionsFinancieres_Categories_CategorieId">
+            <End Role="Categories" EntitySet="Categories" />
+            <End Role="TransactionsFinancieres" EntitySet="TransactionsFinancieres" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TransactionsFinancieres_ComptesFinanciers_CompteFinancierId" Association="Self.FK_TransactionsFinancieres_ComptesFinanciers_CompteFinancierId">
+            <End Role="ComptesFinanciers" EntitySet="ComptesFinanciers" />
+            <End Role="TransactionsFinancieres" EntitySet="TransactionsFinancieres" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:StorageModels>
+    <!-- CSDL content -->
+    <edmx:ConceptualModels>
+      <Schema Namespace="LifeBalanceDBModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+        <EntityType Name="Budgets">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="CategorieId" Type="Guid" />
+          <Property Name="MontantLimite" Type="Decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="DateDebut" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="DateFin" Type="DateTime" Nullable="false" Precision="0" />
+          <NavigationProperty Name="Categories" Relationship="Self.FK_Budgets_Categories_CategorieId" FromRole="Budgets" ToRole="Categories" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_Budgets_Utilisateurs_UtilisateurId" FromRole="Budgets" ToRole="Utilisateurs" />
+        </EntityType>
+        <EntityType Name="Categories">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="Nom" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="TypeCategorie" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Budgets" Relationship="Self.FK_Budgets_Categories_CategorieId" FromRole="Categories" ToRole="Budgets" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_Categories_Utilisateurs_UtilisateurId" FromRole="Categories" ToRole="Utilisateurs" />
+          <NavigationProperty Name="PaiementsPlanifies" Relationship="Self.FK_PaiementsPlanifies_Categories_CategorieId" FromRole="Categories" ToRole="PaiementsPlanifies" />
+          <NavigationProperty Name="Taches" Relationship="Self.FK_Taches_Categories_CategorieId" FromRole="Categories" ToRole="Taches" />
+          <NavigationProperty Name="TransactionsFinancieres" Relationship="Self.FK_TransactionsFinancieres_Categories_CategorieId" FromRole="Categories" ToRole="TransactionsFinancieres" />
+        </EntityType>
+        <EntityType Name="ColonnesTaches">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="TableauId" Type="Guid" Nullable="false" />
+          <Property Name="Nom" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Position" Type="Int32" Nullable="false" />
+          <Property Name="EstTerminee" Type="Boolean" Nullable="false" />
+          <NavigationProperty Name="TableauxTaches" Relationship="Self.FK_ColonnesTaches_TableauxTaches_TableauId" FromRole="ColonnesTaches" ToRole="TableauxTaches" />
+          <NavigationProperty Name="Taches" Relationship="Self.FK_Taches_ColonnesTaches_ColonneId" FromRole="ColonnesTaches" ToRole="Taches" />
+        </EntityType>
+        <EntityType Name="ComptesFinanciers">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="Nom" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="TypeCompte" Type="Int32" Nullable="false" />
+          <Property Name="SoldeInitial" Type="Decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="Devise" Type="String" MaxLength="3" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="EstArchive" Type="Boolean" Nullable="false" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_ComptesFinanciers_Utilisateurs_UtilisateurId" FromRole="ComptesFinanciers" ToRole="Utilisateurs" />
+          <NavigationProperty Name="TransactionsFinancieres" Relationship="Self.FK_TransactionsFinancieres_ComptesFinanciers_CompteFinancierId" FromRole="ComptesFinanciers" ToRole="TransactionsFinancieres" />
+        </EntityType>
+        <EntityType Name="ContributionsEpargne">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="ObjectifEpargneId" Type="Guid" Nullable="false" />
+          <Property Name="Montant" Type="Decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="DateContribution" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="Note" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <Property Name="TransactionId" Type="Guid" />
+          <NavigationProperty Name="ObjectifsEpargne" Relationship="Self.FK_ContributionsEpargne_ObjectifsEpargne_ObjectifEpargneId" FromRole="ContributionsEpargne" ToRole="ObjectifsEpargne" />
+          <NavigationProperty Name="TransactionsFinancieres" Relationship="Self.FK_ContributionsEpargne_TransactionsFinancieres_TransactionId" FromRole="ContributionsEpargne" ToRole="TransactionsFinancieres" />
+        </EntityType>
+        <EntityType Name="EnregistrementsIdempotence">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="Operation" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Cle" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="EmpreinteRequete" Type="String" MaxLength="64" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="CodeStatutReponse" Type="Int32" Nullable="false" />
+          <Property Name="CorpsReponse" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="DateCreation" Type="DateTimeOffset" Nullable="false" Precision="7" />
+          <Property Name="DateExpiration" Type="DateTimeOffset" Nullable="false" Precision="7" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_EnregistrementsIdempotence_Utilisateurs_UtilisateurId" FromRole="EnregistrementsIdempotence" ToRole="Utilisateurs" />
+        </EntityType>
+        <EntityType Name="Habitudes">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="Nom" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Description" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="Frequence" Type="Int32" Nullable="false" />
+          <Property Name="DateDebut" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="EstActive" Type="Boolean" Nullable="false" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_Habitudes_Utilisateurs_UtilisateurId" FromRole="Habitudes" ToRole="Utilisateurs" />
+          <NavigationProperty Name="RealisationsHabitudes" Relationship="Self.FK_RealisationsHabitudes_Habitudes_HabitudeId" FromRole="Habitudes" ToRole="RealisationsHabitudes" />
+        </EntityType>
+        <EntityType Name="ObjectifsEpargne">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="Nom" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Description" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="MontantCible" Type="Decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="DateLimite" Type="DateTime" Precision="0" />
+          <Property Name="DateCreation" Type="DateTimeOffset" Nullable="false" Precision="7" />
+          <Property Name="Statut" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="ContributionsEpargne" Relationship="Self.FK_ContributionsEpargne_ObjectifsEpargne_ObjectifEpargneId" FromRole="ObjectifsEpargne" ToRole="ContributionsEpargne" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_ObjectifsEpargne_Utilisateurs_UtilisateurId" FromRole="ObjectifsEpargne" ToRole="Utilisateurs" />
+        </EntityType>
+        <EntityType Name="ObjectifsPersonnels">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="Nom" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Description" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="DateCible" Type="DateTime" Precision="0" />
+          <Property Name="Statut" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_ObjectifsPersonnels_Utilisateurs_UtilisateurId" FromRole="ObjectifsPersonnels" ToRole="Utilisateurs" />
+          <NavigationProperty Name="Taches" Relationship="Self.TachesObjectifs" FromRole="ObjectifsPersonnels" ToRole="Taches" />
+        </EntityType>
+        <EntityType Name="PaiementsPlanifies">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="CategorieId" Type="Guid" Nullable="false" />
+          <Property Name="Nom" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Montant" Type="Decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="DateEcheance" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="Statut" Type="Int32" Nullable="false" />
+          <Property Name="TransactionId" Type="Guid" />
+          <Property Name="VersionLigne" Type="Binary" MaxLength="8" FixedLength="true" Nullable="false" annotation:StoreGeneratedPattern="Computed" />
+          <NavigationProperty Name="Categories" Relationship="Self.FK_PaiementsPlanifies_Categories_CategorieId" FromRole="PaiementsPlanifies" ToRole="Categories" />
+          <NavigationProperty Name="TransactionsFinancieres" Relationship="Self.FK_PaiementsPlanifies_TransactionsFinancieres_TransactionId" FromRole="PaiementsPlanifies" ToRole="TransactionsFinancieres" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_PaiementsPlanifies_Utilisateurs_UtilisateurId" FromRole="PaiementsPlanifies" ToRole="Utilisateurs" />
+        </EntityType>
+        <EntityType Name="RealisationsHabitudes">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="HabitudeId" Type="Guid" Nullable="false" />
+          <Property Name="RealiseLe" Type="DateTime" Nullable="false" Precision="0" />
+          <NavigationProperty Name="Habitudes" Relationship="Self.FK_RealisationsHabitudes_Habitudes_HabitudeId" FromRole="RealisationsHabitudes" ToRole="Habitudes" />
+        </EntityType>
+        <EntityType Name="TableauxTaches">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Guid" Nullable="false" />
+          <Property Name="Nom" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Description" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="DateCreation" Type="DateTimeOffset" Nullable="false" Precision="7" />
+          <NavigationProperty Name="ColonnesTaches" Relationship="Self.FK_ColonnesTaches_TableauxTaches_TableauId" FromRole="TableauxTaches" ToRole="ColonnesTaches" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_TableauxTaches_Utilisateurs_UtilisateurId" FromRole="TableauxTaches" ToRole="Utilisateurs" />
+        </EntityType>
+        <EntityType Name="Taches">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="ColonneId" Type="Guid" Nullable="false" />
+          <Property Name="CategorieId" Type="Guid" />
+          <Property Name="Titre" Type="String" MaxLength="200" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Description" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="Priorite" Type="Int32" Nullable="false" />
+          <Property Name="DateEcheance" Type="DateTime" Precision="0" />
+          <Property Name="DureeEstimeeMinutes" Type="Int32" />
+          <Property Name="Position" Type="Int32" Nullable="false" />
+          <Property Name="DateCreation" Type="DateTimeOffset" Nullable="false" Precision="7" />
+          <Property Name="DateCompletion" Type="DateTimeOffset" Precision="7" />
+          <NavigationProperty Name="Categories" Relationship="Self.FK_Taches_Categories_CategorieId" FromRole="Taches" ToRole="Categories" />
+          <NavigationProperty Name="ColonnesTaches" Relationship="Self.FK_Taches_ColonnesTaches_ColonneId" FromRole="Taches" ToRole="ColonnesTaches" />
+          <NavigationProperty Name="ObjectifsPersonnels" Relationship="Self.TachesObjectifs" FromRole="Taches" ToRole="ObjectifsPersonnels" />
+        </EntityType>
+        <EntityType Name="TransactionsFinancieres">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="CompteFinancierId" Type="Guid" Nullable="false" />
+          <Property Name="CategorieId" Type="Guid" Nullable="false" />
+          <Property Name="Type" Type="Int32" Nullable="false" />
+          <Property Name="Montant" Type="Decimal" Precision="18" Scale="3" Nullable="false" />
+          <Property Name="Description" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="DateTransaction" Type="DateTime" Nullable="false" Precision="0" />
+          <Property Name="DateCreation" Type="DateTimeOffset" Nullable="false" Precision="7" />
+          <NavigationProperty Name="Categories" Relationship="Self.FK_TransactionsFinancieres_Categories_CategorieId" FromRole="TransactionsFinancieres" ToRole="Categories" />
+          <NavigationProperty Name="ComptesFinanciers" Relationship="Self.FK_TransactionsFinancieres_ComptesFinanciers_CompteFinancierId" FromRole="TransactionsFinancieres" ToRole="ComptesFinanciers" />
+          <NavigationProperty Name="ContributionsEpargne" Relationship="Self.FK_ContributionsEpargne_TransactionsFinancieres_TransactionId" FromRole="TransactionsFinancieres" ToRole="ContributionsEpargne" />
+          <NavigationProperty Name="PaiementsPlanifies" Relationship="Self.FK_PaiementsPlanifies_TransactionsFinancieres_TransactionId" FromRole="TransactionsFinancieres" ToRole="PaiementsPlanifies" />
+        </EntityType>
+        <EntityType Name="Utilisateurs">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Guid" Nullable="false" />
+          <Property Name="NomUtilisateur" Type="String" MaxLength="256" FixedLength="false" Unicode="true" />
+          <Property Name="NomUtilisateurNormalise" Type="String" MaxLength="256" FixedLength="false" Unicode="true" />
+          <Property Name="Email" Type="String" MaxLength="256" FixedLength="false" Unicode="true" />
+          <Property Name="EmailNormalise" Type="String" MaxLength="256" FixedLength="false" Unicode="true" />
+          <Property Name="EmailConfirme" Type="Boolean" Nullable="false" />
+          <Property Name="HashMotDePasse" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="JetonsSecurite" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="JetonsConcurrence" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="NumeroTelephone" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="TelephoneConfirme" Type="Boolean" Nullable="false" />
+          <Property Name="AuthentificationDeuxFacteurs" Type="Boolean" Nullable="false" />
+          <Property Name="FinVerrouillage" Type="DateTimeOffset" Precision="7" />
+          <Property Name="VerrouillageActif" Type="Boolean" Nullable="false" />
+          <Property Name="NombreEchecsAcces" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Budgets" Relationship="Self.FK_Budgets_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="Budgets" />
+          <NavigationProperty Name="Categories" Relationship="Self.FK_Categories_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="Categories" />
+          <NavigationProperty Name="ComptesFinanciers" Relationship="Self.FK_ComptesFinanciers_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="ComptesFinanciers" />
+          <NavigationProperty Name="EnregistrementsIdempotence" Relationship="Self.FK_EnregistrementsIdempotence_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="EnregistrementsIdempotence" />
+          <NavigationProperty Name="Habitudes" Relationship="Self.FK_Habitudes_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="Habitudes" />
+          <NavigationProperty Name="ObjectifsEpargne" Relationship="Self.FK_ObjectifsEpargne_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="ObjectifsEpargne" />
+          <NavigationProperty Name="ObjectifsPersonnels" Relationship="Self.FK_ObjectifsPersonnels_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="ObjectifsPersonnels" />
+          <NavigationProperty Name="PaiementsPlanifies" Relationship="Self.FK_PaiementsPlanifies_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="PaiementsPlanifies" />
+          <NavigationProperty Name="TableauxTaches" Relationship="Self.FK_TableauxTaches_Utilisateurs_UtilisateurId" FromRole="Utilisateurs" ToRole="TableauxTaches" />
+        </EntityType>
+        <Association Name="FK_Budgets_Categories_CategorieId">
+          <End Role="Categories" Type="Self.Categories" Multiplicity="0..1" />
+          <End Role="Budgets" Type="Self.Budgets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categories">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Budgets">
+              <PropertyRef Name="CategorieId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Budgets_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="Budgets" Type="Self.Budgets" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Budgets">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Categories_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="Categories" Type="Self.Categories" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Categories">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementsPlanifies_Categories_CategorieId">
+          <End Role="Categories" Type="Self.Categories" Multiplicity="1" />
+          <End Role="PaiementsPlanifies" Type="Self.PaiementsPlanifies" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categories">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="PaiementsPlanifies">
+              <PropertyRef Name="CategorieId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Taches_Categories_CategorieId">
+          <End Role="Categories" Type="Self.Categories" Multiplicity="0..1" />
+          <End Role="Taches" Type="Self.Taches" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categories">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Taches">
+              <PropertyRef Name="CategorieId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_TransactionsFinancieres_Categories_CategorieId">
+          <End Role="Categories" Type="Self.Categories" Multiplicity="1" />
+          <End Role="TransactionsFinancieres" Type="Self.TransactionsFinancieres" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categories">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="TransactionsFinancieres">
+              <PropertyRef Name="CategorieId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ColonnesTaches_TableauxTaches_TableauId">
+          <End Role="TableauxTaches" Type="Self.TableauxTaches" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ColonnesTaches" Type="Self.ColonnesTaches" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TableauxTaches">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ColonnesTaches">
+              <PropertyRef Name="TableauId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Taches_ColonnesTaches_ColonneId">
+          <End Role="ColonnesTaches" Type="Self.ColonnesTaches" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="Taches" Type="Self.Taches" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ColonnesTaches">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Taches">
+              <PropertyRef Name="ColonneId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ComptesFinanciers_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ComptesFinanciers" Type="Self.ComptesFinanciers" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ComptesFinanciers">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_TransactionsFinancieres_ComptesFinanciers_CompteFinancierId">
+          <End Role="ComptesFinanciers" Type="Self.ComptesFinanciers" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="TransactionsFinancieres" Type="Self.TransactionsFinancieres" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ComptesFinanciers">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="TransactionsFinancieres">
+              <PropertyRef Name="CompteFinancierId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ContributionsEpargne_ObjectifsEpargne_ObjectifEpargneId">
+          <End Role="ObjectifsEpargne" Type="Self.ObjectifsEpargne" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ContributionsEpargne" Type="Self.ContributionsEpargne" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="ObjectifsEpargne">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ContributionsEpargne">
+              <PropertyRef Name="ObjectifEpargneId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ContributionsEpargne_TransactionsFinancieres_TransactionId">
+          <End Role="TransactionsFinancieres" Type="Self.TransactionsFinancieres" Multiplicity="0..1" />
+          <End Role="ContributionsEpargne" Type="Self.ContributionsEpargne" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TransactionsFinancieres">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ContributionsEpargne">
+              <PropertyRef Name="TransactionId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_EnregistrementsIdempotence_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="EnregistrementsIdempotence" Type="Self.EnregistrementsIdempotence" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="EnregistrementsIdempotence">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Habitudes_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="Habitudes" Type="Self.Habitudes" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="Habitudes">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_RealisationsHabitudes_Habitudes_HabitudeId">
+          <End Role="Habitudes" Type="Self.Habitudes" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="RealisationsHabitudes" Type="Self.RealisationsHabitudes" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Habitudes">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="RealisationsHabitudes">
+              <PropertyRef Name="HabitudeId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ObjectifsEpargne_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ObjectifsEpargne" Type="Self.ObjectifsEpargne" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ObjectifsEpargne">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_ObjectifsPersonnels_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="ObjectifsPersonnels" Type="Self.ObjectifsPersonnels" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="ObjectifsPersonnels">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementsPlanifies_TransactionsFinancieres_TransactionId">
+          <End Role="TransactionsFinancieres" Type="Self.TransactionsFinancieres" Multiplicity="0..1" />
+          <End Role="PaiementsPlanifies" Type="Self.PaiementsPlanifies" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TransactionsFinancieres">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="PaiementsPlanifies">
+              <PropertyRef Name="TransactionId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementsPlanifies_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="PaiementsPlanifies" Type="Self.PaiementsPlanifies" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="PaiementsPlanifies">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_TableauxTaches_Utilisateurs_UtilisateurId">
+          <End Role="Utilisateurs" Type="Self.Utilisateurs" Multiplicity="1">
+            <OnDelete Action="Cascade" />
+          </End>
+          <End Role="TableauxTaches" Type="Self.TableauxTaches" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateurs">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="TableauxTaches">
+              <PropertyRef Name="UtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="TachesObjectifs">
+          <End Role="ObjectifsPersonnels" Type="Self.ObjectifsPersonnels" Multiplicity="*" />
+          <End Role="Taches" Type="Self.Taches" Multiplicity="*" />
+        </Association>
+        <EntityContainer Name="LifeBalanceDBEntities" annotation:LazyLoadingEnabled="true">
+          <EntitySet Name="Budgets" EntityType="Self.Budgets" />
+          <EntitySet Name="Categories" EntityType="Self.Categories" />
+          <EntitySet Name="ColonnesTaches" EntityType="Self.ColonnesTaches" />
+          <EntitySet Name="ComptesFinanciers" EntityType="Self.ComptesFinanciers" />
+          <EntitySet Name="ContributionsEpargne" EntityType="Self.ContributionsEpargne" />
+          <EntitySet Name="EnregistrementsIdempotence" EntityType="Self.EnregistrementsIdempotence" />
+          <EntitySet Name="Habitudes" EntityType="Self.Habitudes" />
+          <EntitySet Name="ObjectifsEpargne" EntityType="Self.ObjectifsEpargne" />
+          <EntitySet Name="ObjectifsPersonnels" EntityType="Self.ObjectifsPersonnels" />
+          <EntitySet Name="PaiementsPlanifies" EntityType="Self.PaiementsPlanifies" />
+          <EntitySet Name="RealisationsHabitudes" EntityType="Self.RealisationsHabitudes" />
+          <EntitySet Name="TableauxTaches" EntityType="Self.TableauxTaches" />
+          <EntitySet Name="Taches" EntityType="Self.Taches" />
+          <EntitySet Name="TransactionsFinancieres" EntityType="Self.TransactionsFinancieres" />
+          <EntitySet Name="Utilisateurs" EntityType="Self.Utilisateurs" />
+          <AssociationSet Name="FK_Budgets_Categories_CategorieId" Association="Self.FK_Budgets_Categories_CategorieId">
+            <End Role="Categories" EntitySet="Categories" />
+            <End Role="Budgets" EntitySet="Budgets" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Budgets_Utilisateurs_UtilisateurId" Association="Self.FK_Budgets_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="Budgets" EntitySet="Budgets" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Categories_Utilisateurs_UtilisateurId" Association="Self.FK_Categories_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="Categories" EntitySet="Categories" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementsPlanifies_Categories_CategorieId" Association="Self.FK_PaiementsPlanifies_Categories_CategorieId">
+            <End Role="Categories" EntitySet="Categories" />
+            <End Role="PaiementsPlanifies" EntitySet="PaiementsPlanifies" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Taches_Categories_CategorieId" Association="Self.FK_Taches_Categories_CategorieId">
+            <End Role="Categories" EntitySet="Categories" />
+            <End Role="Taches" EntitySet="Taches" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TransactionsFinancieres_Categories_CategorieId" Association="Self.FK_TransactionsFinancieres_Categories_CategorieId">
+            <End Role="Categories" EntitySet="Categories" />
+            <End Role="TransactionsFinancieres" EntitySet="TransactionsFinancieres" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ColonnesTaches_TableauxTaches_TableauId" Association="Self.FK_ColonnesTaches_TableauxTaches_TableauId">
+            <End Role="TableauxTaches" EntitySet="TableauxTaches" />
+            <End Role="ColonnesTaches" EntitySet="ColonnesTaches" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Taches_ColonnesTaches_ColonneId" Association="Self.FK_Taches_ColonnesTaches_ColonneId">
+            <End Role="ColonnesTaches" EntitySet="ColonnesTaches" />
+            <End Role="Taches" EntitySet="Taches" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ComptesFinanciers_Utilisateurs_UtilisateurId" Association="Self.FK_ComptesFinanciers_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="ComptesFinanciers" EntitySet="ComptesFinanciers" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TransactionsFinancieres_ComptesFinanciers_CompteFinancierId" Association="Self.FK_TransactionsFinancieres_ComptesFinanciers_CompteFinancierId">
+            <End Role="ComptesFinanciers" EntitySet="ComptesFinanciers" />
+            <End Role="TransactionsFinancieres" EntitySet="TransactionsFinancieres" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ContributionsEpargne_ObjectifsEpargne_ObjectifEpargneId" Association="Self.FK_ContributionsEpargne_ObjectifsEpargne_ObjectifEpargneId">
+            <End Role="ObjectifsEpargne" EntitySet="ObjectifsEpargne" />
+            <End Role="ContributionsEpargne" EntitySet="ContributionsEpargne" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ContributionsEpargne_TransactionsFinancieres_TransactionId" Association="Self.FK_ContributionsEpargne_TransactionsFinancieres_TransactionId">
+            <End Role="TransactionsFinancieres" EntitySet="TransactionsFinancieres" />
+            <End Role="ContributionsEpargne" EntitySet="ContributionsEpargne" />
+          </AssociationSet>
+          <AssociationSet Name="FK_EnregistrementsIdempotence_Utilisateurs_UtilisateurId" Association="Self.FK_EnregistrementsIdempotence_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="EnregistrementsIdempotence" EntitySet="EnregistrementsIdempotence" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Habitudes_Utilisateurs_UtilisateurId" Association="Self.FK_Habitudes_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="Habitudes" EntitySet="Habitudes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_RealisationsHabitudes_Habitudes_HabitudeId" Association="Self.FK_RealisationsHabitudes_Habitudes_HabitudeId">
+            <End Role="Habitudes" EntitySet="Habitudes" />
+            <End Role="RealisationsHabitudes" EntitySet="RealisationsHabitudes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ObjectifsEpargne_Utilisateurs_UtilisateurId" Association="Self.FK_ObjectifsEpargne_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="ObjectifsEpargne" EntitySet="ObjectifsEpargne" />
+          </AssociationSet>
+          <AssociationSet Name="FK_ObjectifsPersonnels_Utilisateurs_UtilisateurId" Association="Self.FK_ObjectifsPersonnels_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="ObjectifsPersonnels" EntitySet="ObjectifsPersonnels" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementsPlanifies_TransactionsFinancieres_TransactionId" Association="Self.FK_PaiementsPlanifies_TransactionsFinancieres_TransactionId">
+            <End Role="TransactionsFinancieres" EntitySet="TransactionsFinancieres" />
+            <End Role="PaiementsPlanifies" EntitySet="PaiementsPlanifies" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementsPlanifies_Utilisateurs_UtilisateurId" Association="Self.FK_PaiementsPlanifies_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="PaiementsPlanifies" EntitySet="PaiementsPlanifies" />
+          </AssociationSet>
+          <AssociationSet Name="FK_TableauxTaches_Utilisateurs_UtilisateurId" Association="Self.FK_TableauxTaches_Utilisateurs_UtilisateurId">
+            <End Role="Utilisateurs" EntitySet="Utilisateurs" />
+            <End Role="TableauxTaches" EntitySet="TableauxTaches" />
+          </AssociationSet>
+          <AssociationSet Name="TachesObjectifs" Association="Self.TachesObjectifs">
+            <End Role="ObjectifsPersonnels" EntitySet="ObjectifsPersonnels" />
+            <End Role="Taches" EntitySet="Taches" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:ConceptualModels>
+    <!-- C-S mapping content -->
+    <edmx:Mappings>
+      <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+        <EntityContainerMapping StorageEntityContainer="LifeBalanceDBModelStoreContainer" CdmEntityContainer="LifeBalanceDBEntities">
+          <EntitySetMapping Name="Budgets">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.Budgets">
+              <MappingFragment StoreEntitySet="Budgets">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="CategorieId" ColumnName="CategorieId" />
+                <ScalarProperty Name="MontantLimite" ColumnName="MontantLimite" />
+                <ScalarProperty Name="DateDebut" ColumnName="DateDebut" />
+                <ScalarProperty Name="DateFin" ColumnName="DateFin" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Categories">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.Categories">
+              <MappingFragment StoreEntitySet="Categories">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="TypeCategorie" ColumnName="TypeCategorie" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ColonnesTaches">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.ColonnesTaches">
+              <MappingFragment StoreEntitySet="ColonnesTaches">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="TableauId" ColumnName="TableauId" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Position" ColumnName="Position" />
+                <ScalarProperty Name="EstTerminee" ColumnName="EstTerminee" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ComptesFinanciers">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.ComptesFinanciers">
+              <MappingFragment StoreEntitySet="ComptesFinanciers">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="TypeCompte" ColumnName="TypeCompte" />
+                <ScalarProperty Name="SoldeInitial" ColumnName="SoldeInitial" />
+                <ScalarProperty Name="Devise" ColumnName="Devise" />
+                <ScalarProperty Name="EstArchive" ColumnName="EstArchive" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ContributionsEpargne">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.ContributionsEpargne">
+              <MappingFragment StoreEntitySet="ContributionsEpargne">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="ObjectifEpargneId" ColumnName="ObjectifEpargneId" />
+                <ScalarProperty Name="Montant" ColumnName="Montant" />
+                <ScalarProperty Name="DateContribution" ColumnName="DateContribution" />
+                <ScalarProperty Name="Note" ColumnName="Note" />
+                <ScalarProperty Name="TransactionId" ColumnName="TransactionId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="EnregistrementsIdempotence">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.EnregistrementsIdempotence">
+              <MappingFragment StoreEntitySet="EnregistrementsIdempotence">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="Operation" ColumnName="Operation" />
+                <ScalarProperty Name="Cle" ColumnName="Cle" />
+                <ScalarProperty Name="EmpreinteRequete" ColumnName="EmpreinteRequete" />
+                <ScalarProperty Name="CodeStatutReponse" ColumnName="CodeStatutReponse" />
+                <ScalarProperty Name="CorpsReponse" ColumnName="CorpsReponse" />
+                <ScalarProperty Name="DateCreation" ColumnName="DateCreation" />
+                <ScalarProperty Name="DateExpiration" ColumnName="DateExpiration" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Habitudes">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.Habitudes">
+              <MappingFragment StoreEntitySet="Habitudes">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Description" ColumnName="Description" />
+                <ScalarProperty Name="Frequence" ColumnName="Frequence" />
+                <ScalarProperty Name="DateDebut" ColumnName="DateDebut" />
+                <ScalarProperty Name="EstActive" ColumnName="EstActive" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ObjectifsEpargne">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.ObjectifsEpargne">
+              <MappingFragment StoreEntitySet="ObjectifsEpargne">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Description" ColumnName="Description" />
+                <ScalarProperty Name="MontantCible" ColumnName="MontantCible" />
+                <ScalarProperty Name="DateLimite" ColumnName="DateLimite" />
+                <ScalarProperty Name="DateCreation" ColumnName="DateCreation" />
+                <ScalarProperty Name="Statut" ColumnName="Statut" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ObjectifsPersonnels">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.ObjectifsPersonnels">
+              <MappingFragment StoreEntitySet="ObjectifsPersonnels">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Description" ColumnName="Description" />
+                <ScalarProperty Name="DateCible" ColumnName="DateCible" />
+                <ScalarProperty Name="Statut" ColumnName="Statut" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="PaiementsPlanifies">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.PaiementsPlanifies">
+              <MappingFragment StoreEntitySet="PaiementsPlanifies">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="CategorieId" ColumnName="CategorieId" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Montant" ColumnName="Montant" />
+                <ScalarProperty Name="DateEcheance" ColumnName="DateEcheance" />
+                <ScalarProperty Name="Statut" ColumnName="Statut" />
+                <ScalarProperty Name="TransactionId" ColumnName="TransactionId" />
+                <ScalarProperty Name="VersionLigne" ColumnName="VersionLigne" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="RealisationsHabitudes">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.RealisationsHabitudes">
+              <MappingFragment StoreEntitySet="RealisationsHabitudes">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="HabitudeId" ColumnName="HabitudeId" />
+                <ScalarProperty Name="RealiseLe" ColumnName="RealiseLe" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="TableauxTaches">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.TableauxTaches">
+              <MappingFragment StoreEntitySet="TableauxTaches">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Description" ColumnName="Description" />
+                <ScalarProperty Name="DateCreation" ColumnName="DateCreation" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Taches">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.Taches">
+              <MappingFragment StoreEntitySet="Taches">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="ColonneId" ColumnName="ColonneId" />
+                <ScalarProperty Name="CategorieId" ColumnName="CategorieId" />
+                <ScalarProperty Name="Titre" ColumnName="Titre" />
+                <ScalarProperty Name="Description" ColumnName="Description" />
+                <ScalarProperty Name="Priorite" ColumnName="Priorite" />
+                <ScalarProperty Name="DateEcheance" ColumnName="DateEcheance" />
+                <ScalarProperty Name="DureeEstimeeMinutes" ColumnName="DureeEstimeeMinutes" />
+                <ScalarProperty Name="Position" ColumnName="Position" />
+                <ScalarProperty Name="DateCreation" ColumnName="DateCreation" />
+                <ScalarProperty Name="DateCompletion" ColumnName="DateCompletion" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="TransactionsFinancieres">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.TransactionsFinancieres">
+              <MappingFragment StoreEntitySet="TransactionsFinancieres">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="CompteFinancierId" ColumnName="CompteFinancierId" />
+                <ScalarProperty Name="CategorieId" ColumnName="CategorieId" />
+                <ScalarProperty Name="Type" ColumnName="Type" />
+                <ScalarProperty Name="Montant" ColumnName="Montant" />
+                <ScalarProperty Name="Description" ColumnName="Description" />
+                <ScalarProperty Name="DateTransaction" ColumnName="DateTransaction" />
+                <ScalarProperty Name="DateCreation" ColumnName="DateCreation" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Utilisateurs">
+            <EntityTypeMapping TypeName="LifeBalanceDBModel.Utilisateurs">
+              <MappingFragment StoreEntitySet="Utilisateurs">
+                <ScalarProperty Name="Id" ColumnName="Id" />
+                <ScalarProperty Name="NomUtilisateur" ColumnName="NomUtilisateur" />
+                <ScalarProperty Name="NomUtilisateurNormalise" ColumnName="NomUtilisateurNormalise" />
+                <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="EmailNormalise" ColumnName="EmailNormalise" />
+                <ScalarProperty Name="EmailConfirme" ColumnName="EmailConfirme" />
+                <ScalarProperty Name="HashMotDePasse" ColumnName="HashMotDePasse" />
+                <ScalarProperty Name="JetonsSecurite" ColumnName="JetonsSecurite" />
+                <ScalarProperty Name="JetonsConcurrence" ColumnName="JetonsConcurrence" />
+                <ScalarProperty Name="NumeroTelephone" ColumnName="NumeroTelephone" />
+                <ScalarProperty Name="TelephoneConfirme" ColumnName="TelephoneConfirme" />
+                <ScalarProperty Name="AuthentificationDeuxFacteurs" ColumnName="AuthentificationDeuxFacteurs" />
+                <ScalarProperty Name="FinVerrouillage" ColumnName="FinVerrouillage" />
+                <ScalarProperty Name="VerrouillageActif" ColumnName="VerrouillageActif" />
+                <ScalarProperty Name="NombreEchecsAcces" ColumnName="NombreEchecsAcces" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <AssociationSetMapping Name="TachesObjectifs" TypeName="LifeBalanceDBModel.TachesObjectifs" StoreEntitySet="TachesObjectifs">
+            <EndProperty Name="ObjectifsPersonnels">
+              <ScalarProperty Name="Id" ColumnName="ObjectifId" />
+            </EndProperty>
+            <EndProperty Name="Taches">
+              <ScalarProperty Name="Id" ColumnName="TacheId" />
+            </EndProperty>
+          </AssociationSetMapping>
+        </EntityContainerMapping>
+      </Mapping>
+    </edmx:Mappings>
+  </edmx:Runtime>
+  <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <Connection>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+      </DesignerInfoPropertySet>
+    </Connection>
+    <Options>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="ValidateOnBuild" Value="true" />
+        <DesignerProperty Name="EnablePluralization" Value="false" />
+        <DesignerProperty Name="IncludeForeignKeysInModel" Value="true" />
+        <DesignerProperty Name="UseLegacyProvider" Value="false" />
+        <DesignerProperty Name="CodeGenerationStrategy" Value="Aucun" />
+      </DesignerInfoPropertySet>
+    </Options>
+    <!-- Diagram content (shape and connector positions) -->
+    <Diagrams></Diagrams>
+  </Designer>
+</edmx:Edmx>
