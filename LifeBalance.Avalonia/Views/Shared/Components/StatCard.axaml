@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Shared.Components.StatCard">
+  <Border Classes="card">
+    <Grid ColumnDefinitions="4,*">
+      <Border Background="{Binding AccentBrush}"
+              Width="4"
+              CornerRadius="2"
+              VerticalAlignment="Stretch" />
+      <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="5">
+        <TextBlock Text="{Binding Title}" Classes="cardTitle" />
+        <TextBlock Text="{Binding Value}" Classes="cardValue" />
+        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" />
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

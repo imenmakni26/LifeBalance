@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Shared.ShellView">
+  <Grid ColumnDefinitions="235,*">
+    <Border Grid.Column="0" Classes="sidebar">
+      <Grid RowDefinitions="Auto,*,Auto" Margin="14">
+        <StackPanel Grid.Row="0" Spacing="3" Margin="10,8,10,0">
+          <TextBlock Text="LifeBalance"
+                     FontSize="21"
+                     FontWeight="Bold"
+                     Foreground="{StaticResource AccentBleu}" />
+          <TextBlock Text="Productivité &amp; Finance"
+                     Classes="muted"
+                     FontSize="11" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="4" Margin="0,26,0,0">
+          <TextBlock Text="NAVIGATION"
+                     Classes="label"
+                     Margin="14,0,0,8" />
+
+          <Button x:Name="DashboardButton"
+                  Classes="nav active"
+                  Content="Tableau de bord"
+                  Click="DashboardButton_Click" />
+          <Button x:Name="TasksButton"
+                  Classes="nav"
+                  Content="Tâches &amp; Tableaux"
+                  Click="TasksButton_Click" />
+          <Button x:Name="HabitsButton"
+                  Classes="nav"
+                  Content="Habitudes"
+                  Click="HabitsButton_Click" />
+          <Button x:Name="AccountsButton"
+                  Classes="nav"
+                  Content="Comptes"
+                  Click="AccountsButton_Click" />
+          <Button x:Name="TransactionsButton"
+                  Classes="nav"
+                  Content="Transactions"
+                  Click="TransactionsButton_Click" />
+          <Button x:Name="BudgetsButton"
+                  Classes="nav"
+                  Content="Budgets &amp; Épargne"
+                  Click="BudgetsButton_Click" />
+          <Button x:Name="CategoriesButton"
+                  Classes="nav"
+                  Content="Catégories"
+                  Click="CategoriesButton_Click" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Spacing="10">
+          <Border Background="{StaticResource FondColonne}"
+                  BorderBrush="{StaticResource Bordure}"
+                  BorderThickness="1"
+                  CornerRadius="10"
+                  Padding="12">
+            <StackPanel Spacing="3">
+              <TextBlock Text="Session active" Classes="label" />
+              <TextBlock Text="Mode maquette UI" FontWeight="SemiBold" />
+              <TextBlock Text="Les services existants seront branchés ensuite."
+                         Classes="muted"
+                         FontSize="10"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Button x:Name="LogoutButton"
+                  Content="Déconnexion"
+                  Classes="danger"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Click="LogoutButton_Click" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <ContentControl x:Name="PageContent" Grid.Column="1" Margin="24" />
+  </Grid>
+</UserControl>

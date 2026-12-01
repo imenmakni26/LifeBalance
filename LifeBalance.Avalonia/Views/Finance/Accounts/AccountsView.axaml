@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Finance.Accounts.AccountsView">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="18">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Comptes Financiers" Classes="h1" />
+        <TextBlock Text="Suivez vos comptes et leur solde courant."
+                   Classes="muted" />
+      </StackPanel>
+
+      <Border Classes="inputCard">
+        <Grid ColumnDefinitions="2*,1.4*,1.2*,1*,Auto,Auto,Auto">
+          <StackPanel Spacing="6" Margin="0,0,10,0">
+            <TextBlock Text="Nom du compte" Classes="label" />
+            <TextBox Watermark="Ex. Compte courant" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
+            <TextBlock Text="Type de compte" Classes="label" />
+            <ComboBox SelectedIndex="0">
+              <ComboBoxItem Content="0 - Courant" />
+              <ComboBoxItem Content="1 - Especes" />
+              <ComboBoxItem Content="2 - Epargne" />
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Spacing="6" Margin="0,0,10,0">
+            <TextBlock Text="Solde initial" Classes="label" />
+            <NumericUpDown Value="0"
+                           Minimum="-999999999"
+                           Maximum="999999999"
+                           Increment="10"
+                           FormatString="N3" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="3" Spacing="6" Margin="0,0,10,0">
+            <TextBlock Text="Devise" Classes="label" />
+            <TextBox Text="TND" MaxLength="3" />
+          </StackPanel>
+
+          <Button Grid.Column="4"
+                  Content="Créer compte"
+                  Classes="primary"
+                  VerticalAlignment="Bottom"
+                  Margin="0,0,8,0" />
+          <Button Grid.Column="5"
+                  Content="Archiver"
+                  Classes="secondary"
+                  VerticalAlignment="Bottom"
+                  Margin="0,0,8,0" />
+          <Button Grid.Column="6"
+                  Content="Supprimer"
+                  Classes="danger"
+                  VerticalAlignment="Bottom" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="1.8*,1*,1*,1*,0.7*,0.8*">
+            <TextBlock Text="Nom" Classes="label" />
+            <TextBlock Grid.Column="1" Text="Type" Classes="label" />
+            <TextBlock Grid.Column="2" Text="Solde initial" Classes="label" />
+            <TextBlock Grid.Column="3" Text="Solde actuel" Classes="label" />
+            <TextBlock Grid.Column="4" Text="Devise" Classes="label" />
+            <TextBlock Grid.Column="5" Text="Archivé" Classes="label" />
+          </Grid>
+
+          <Border Background="{StaticResource FondCarte}"
+                  BorderBrush="{StaticResource Bordure}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  MinHeight="240">
+            <TextBlock Text="Aucun compte enregistré."
+                       Classes="emptyState" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

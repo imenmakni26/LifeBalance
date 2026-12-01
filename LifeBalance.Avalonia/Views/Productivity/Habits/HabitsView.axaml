@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Productivity.Habits.HabitsView">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="18">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Suivi des Habitudes" Classes="h1" />
+        <TextBlock Text="Créez vos habitudes et validez-les au quotidien."
+                   Classes="muted" />
+      </StackPanel>
+
+      <Border Classes="inputCard">
+        <Grid ColumnDefinitions="2.4*,1.3*,Auto,Auto,Auto,Auto">
+          <StackPanel Spacing="6" Margin="0,0,10,0">
+            <TextBlock Text="Nom de l'habitude" Classes="label" />
+            <TextBox Watermark="Ex. Lire 20 minutes" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
+            <TextBlock Text="Fréquence" Classes="label" />
+            <ComboBox SelectedIndex="0">
+              <ComboBoxItem Content="0 - Quotidienne" />
+              <ComboBoxItem Content="1 - Hebdomadaire" />
+              <ComboBoxItem Content="2 - Mensuelle" />
+            </ComboBox>
+          </StackPanel>
+
+          <Button Grid.Column="2"
+                  Content="Ajouter habitude"
+                  Classes="primary"
+                  VerticalAlignment="Bottom"
+                  Margin="0,0,8,0" />
+          <Button Grid.Column="3"
+                  Content="Valider aujourd'hui"
+                  Classes="success"
+                  VerticalAlignment="Bottom"
+                  Margin="0,0,8,0" />
+          <Button Grid.Column="4"
+                  Content="Archiver"
+                  Classes="secondary"
+                  VerticalAlignment="Bottom"
+                  Margin="0,0,8,0" />
+          <Button Grid.Column="5"
+                  Content="Supprimer"
+                  Classes="danger"
+                  VerticalAlignment="Bottom" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="2.2*,1.3*,1.2*,0.8*,1*">
+            <TextBlock Text="Habitude" Classes="label" />
+            <TextBlock Grid.Column="1" Text="Fréquence" Classes="label" />
+            <TextBlock Grid.Column="2" Text="Date de début" Classes="label" />
+            <TextBlock Grid.Column="3" Text="Active" Classes="label" />
+            <TextBlock Grid.Column="4" Text="Réalisations" Classes="label" />
+          </Grid>
+
+          <Border Background="{StaticResource FondCarte}"
+                  BorderBrush="{StaticResource Bordure}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  MinHeight="240">
+            <TextBlock Text="Aucune habitude enregistrée."
+                       Classes="emptyState" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

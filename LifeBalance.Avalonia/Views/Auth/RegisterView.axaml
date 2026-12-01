@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Auth.RegisterView">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <Border Classes="card"
+            Width="430"
+            Padding="30"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Margin="24">
+      <StackPanel Spacing="14">
+        <StackPanel Spacing="5">
+          <TextBlock Text="Créer un compte"
+                     Classes="h1"
+                     Foreground="{StaticResource AccentBleu}" />
+          <TextBlock Text="Rejoignez LifeBalance pour gérer tâches et finances"
+                     Classes="muted"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Nom d'utilisateur" Classes="label" />
+          <TextBox x:Name="NomUtilisateurTextBox" Watermark="Votre nom d'utilisateur" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Adresse e-mail" Classes="label" />
+          <TextBox x:Name="EmailTextBox" Watermark="vous@exemple.com" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Mot de passe" Classes="label" />
+          <TextBox x:Name="MotDePasseTextBox"
+                   PasswordChar="*"
+                   Watermark="6 caractères minimum" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Confirmer le mot de passe" Classes="label" />
+          <TextBox x:Name="ConfirmationTextBox"
+                   PasswordChar="*"
+                   Watermark="Répétez votre mot de passe" />
+        </StackPanel>
+
+        <TextBlock Text="Le formulaire est prêt à être relié au service d'inscription existant."
+                   Classes="muted"
+                   TextWrapping="Wrap"
+                   FontSize="11" />
+
+        <Button Content="S'inscrire"
+                Classes="success"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                Click="RegisterButton_Click" />
+
+        <Button Content="J'ai déjà un compte"
+                Classes="secondary"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                Click="BackButton_Click" />
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Finance.Budgets.BudgetsView">
+  <Grid RowDefinitions="Auto,*">
+    <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,18">
+      <TextBlock Text="Budgets &amp; Épargne" Classes="h1" />
+      <TextBlock Text="Pilotez vos limites mensuelles et vos objectifs d'épargne."
+                 Classes="muted" />
+    </StackPanel>
+
+    <TabControl Grid.Row="1">
+      <TabItem Header="Budgets">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="18" Margin="0,16,0,0">
+            <Border Classes="inputCard">
+              <Grid ColumnDefinitions="2*,1.2*,Auto">
+                <StackPanel Spacing="6" Margin="0,0,10,0">
+                  <TextBlock Text="Catégorie" Classes="label" />
+                  <ComboBox SelectedIndex="0" PlaceholderText="Global">
+                    <ComboBoxItem Content="Global" />
+                    <ComboBoxItem Content="Alimentation" />
+                  </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
+                  <TextBlock Text="Montant limite" Classes="label" />
+                  <NumericUpDown Value="500"
+                                 Minimum="0.001"
+                                 Maximum="999999999"
+                                 Increment="50"
+                                 FormatString="N3" />
+                </StackPanel>
+
+                <Button Grid.Column="2"
+                        Content="Ajouter budget"
+                        Classes="primary"
+                        VerticalAlignment="Bottom" />
+              </Grid>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="1.5*,1*,1*,1*,1.1*,1.1*">
+                  <TextBlock Text="Catégorie" Classes="label" />
+                  <TextBlock Grid.Column="1" Text="Montant limite" Classes="label" />
+                  <TextBlock Grid.Column="2" Text="Consommé" Classes="label" />
+                  <TextBlock Grid.Column="3" Text="Restant" Classes="label" />
+                  <TextBlock Grid.Column="4" Text="Date début" Classes="label" />
+                  <TextBlock Grid.Column="5" Text="Date fin" Classes="label" />
+                </Grid>
+
+                <Border Background="{StaticResource FondCarte}"
+                        BorderBrush="{StaticResource Bordure}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        MinHeight="210">
+                  <TextBlock Text="Aucun budget enregistré."
+                             Classes="emptyState" />
+                </Border>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Objectifs d'épargne">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="18" Margin="0,16,0,0">
+            <Border Classes="inputCard">
+              <Grid ColumnDefinitions="2*,1.2*,Auto">
+                <StackPanel Spacing="6" Margin="0,0,10,0">
+                  <TextBlock Text="Nom de l'objectif" Classes="label" />
+                  <TextBox Watermark="Ex. Fonds d'urgence" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
+                  <TextBlock Text="Montant cible" Classes="label" />
+                  <NumericUpDown Value="1000"
+                                 Minimum="0.001"
+                                 Maximum="999999999"
+                                 Increment="100"
+                                 FormatString="N3" />
+                </StackPanel>
+
+                <Button Grid.Column="2"
+                        Content="Ajouter objectif"
+                        Classes="success"
+                        VerticalAlignment="Bottom" />
+              </Grid>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="1.5*,1*,1*,1*,1.1*,0.8*">
+                  <TextBlock Text="Nom" Classes="label" />
+                  <TextBlock Grid.Column="1" Text="Montant cible" Classes="label" />
+                  <TextBlock Grid.Column="2" Text="Épargne cumulée" Classes="label" />
+                  <TextBlock Grid.Column="3" Text="Restant" Classes="label" />
+                  <TextBlock Grid.Column="4" Text="Date création" Classes="label" />
+                  <TextBlock Grid.Column="5" Text="Statut" Classes="label" />
+                </Grid>
+
+                <Border Background="{StaticResource FondCarte}"
+                        BorderBrush="{StaticResource Bordure}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        MinHeight="210">
+                  <TextBlock Text="Aucun objectif d'épargne enregistré."
+                             Classes="emptyState" />
+                </Border>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </Grid>
+</UserControl>

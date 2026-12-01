@@ -1,0 +1,11 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LifeBalance.Avalonia.Views.MainWindow"
+        Title="LifeBalance"
+        Width="1180"
+        Height="700"
+        MinWidth="980"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+  <ContentControl x:Name="RootContent" />
+</Window>

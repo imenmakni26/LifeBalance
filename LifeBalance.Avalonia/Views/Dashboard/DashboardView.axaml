@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="clr-namespace:LifeBalance.Avalonia.Views.Shared.Components"
+             x:Class="LifeBalance.Avalonia.Views.Dashboard.DashboardView">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="20">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Vue d'ensemble" Classes="h1" />
+          <TextBlock Text="Un aperçu de votre productivité et de votre situation financière."
+                     Classes="muted" />
+        </StackPanel>
+        <Button Grid.Column="1"
+                Content="Actualiser"
+                Classes="secondary"
+                VerticalAlignment="Center" />
+      </Grid>
+
+      <Grid ColumnDefinitions="*,*,*,*">
+        <components:StatCard Title="Tâches actives"
+                             Value="—"
+                             Detail="À faire et en cours"
+                             AccentBrush="#2563EB"
+                             Margin="0,0,10,0" />
+        <components:StatCard Grid.Column="1"
+                             Title="Habitudes actives"
+                             Value="—"
+                             Detail="Suivi quotidien"
+                             AccentBrush="#10B981"
+                             Margin="0,0,10,0" />
+        <components:StatCard Grid.Column="2"
+                             Title="Solde courant comptes"
+                             Value="— TND"
+                             Detail="Tous les comptes actifs"
+                             AccentBrush="#D97706"
+                             Margin="0,0,10,0" />
+        <components:StatCard Grid.Column="3"
+                             Title="Budgets actifs"
+                             Value="—"
+                             Detail="Période en cours"
+                             AccentBrush="#DC2626" />
+      </Grid>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Tâches récentes" Classes="h3" />
+            <TextBlock Grid.Column="1"
+                       Text="10 dernières"
+                       Classes="muted"
+                       FontSize="11"
+                       VerticalAlignment="Center" />
+          </Grid>
+
+          <Border Background="{StaticResource FondColonne}"
+                  BorderBrush="{StaticResource Bordure}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Padding="12,9">
+            <Grid ColumnDefinitions="2.2*,1.4*,0.8*,1.2*">
+              <TextBlock Text="Titre" Classes="label" />
+              <TextBlock Grid.Column="1" Text="Colonne" Classes="label" />
+              <TextBlock Grid.Column="2" Text="Priorité" Classes="label" />
+              <TextBlock Grid.Column="3" Text="Échéance" Classes="label" />
+            </Grid>
+          </Border>
+
+          <Border Background="{StaticResource FondCarte}"
+                  BorderBrush="{StaticResource Bordure}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  MinHeight="150">
+            <TextBlock Text="Aucune tâche à afficher pour le moment."
+                       Classes="emptyState" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

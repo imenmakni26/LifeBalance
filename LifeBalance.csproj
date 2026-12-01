@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="packages\EntityFramework.6.5.2\build\EntityFramework.props" Condition="Exists('packages\EntityFramework.6.5.2\build\EntityFramework.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -9,7 +9,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>LifeBalance</RootNamespace>
     <AssemblyName>LifeBalance</AssemblyName>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
@@ -58,134 +58,134 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Budgets.cs">
+    <Compile Include="Models\Budgets.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="Categories.cs">
+    <Compile Include="Models\Categories.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="ColonnesTaches.cs">
+    <Compile Include="Models\ColonnesTaches.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="ComptesFinanciers.cs">
+    <Compile Include="Models\ComptesFinanciers.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="ContributionsEpargne.cs">
+    <Compile Include="Models\ContributionsEpargne.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="EnregistrementsIdempotence.cs">
+    <Compile Include="Models\EnregistrementsIdempotence.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="Form1.cs">
+    <Compile Include="Forms\Form1.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Form1.Designer.cs">
+    <Compile Include="Forms\Form1.Designer.cs">
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormBudgetsEpargne.cs">
+    <Compile Include="Forms\FormBudgetsEpargne.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormBudgetsEpargne.Designer.cs">
+    <Compile Include="Forms\FormBudgetsEpargne.Designer.cs">
       <DependentUpon>FormBudgetsEpargne.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormCategories.cs">
+    <Compile Include="Forms\FormCategories.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormCategories.Designer.cs">
+    <Compile Include="Forms\FormCategories.Designer.cs">
       <DependentUpon>FormCategories.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormComptes.cs">
+    <Compile Include="Forms\FormComptes.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormComptes.Designer.cs">
+    <Compile Include="Forms\FormComptes.Designer.cs">
       <DependentUpon>FormComptes.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormHabitudes.cs">
+    <Compile Include="Forms\FormHabitudes.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormHabitudes.Designer.cs">
+    <Compile Include="Forms\FormHabitudes.Designer.cs">
       <DependentUpon>FormHabitudes.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormLogin.cs">
+    <Compile Include="Forms\FormLogin.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormLogin.Designer.cs">
+    <Compile Include="Forms\FormLogin.Designer.cs">
       <DependentUpon>FormLogin.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormObjectifs.cs">
+    <Compile Include="Forms\FormObjectifs.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormObjectifs.Designer.cs">
+    <Compile Include="Forms\FormObjectifs.Designer.cs">
       <DependentUpon>FormObjectifs.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormPrincipal.cs">
+    <Compile Include="Forms\FormPrincipal.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormPrincipal.Designer.cs">
+    <Compile Include="Forms\FormPrincipal.Designer.cs">
       <DependentUpon>FormPrincipal.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormRegister.cs">
+    <Compile Include="Forms\FormRegister.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormRegister.Designer.cs">
+    <Compile Include="Forms\FormRegister.Designer.cs">
       <DependentUpon>FormRegister.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormTaches.cs">
+    <Compile Include="Forms\FormTaches.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormTaches.Designer.cs">
+    <Compile Include="Forms\FormTaches.Designer.cs">
       <DependentUpon>FormTaches.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormTransactions.cs">
+    <Compile Include="Forms\FormTransactions.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="FormTransactions.Designer.cs">
+    <Compile Include="Forms\FormTransactions.Designer.cs">
       <DependentUpon>FormTransactions.cs</DependentUpon>
     </Compile>
-    <Compile Include="Habitudes.cs">
+    <Compile Include="Models\Habitudes.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="LifeBalanceModel.Context.cs">
+    <Compile Include="Models\LifeBalanceModel.Context.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
       <DependentUpon>LifeBalanceModel.Context.tt</DependentUpon>
     </Compile>
-    <Compile Include="LifeBalanceModel.cs">
+    <Compile Include="Models\LifeBalanceModel.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="LifeBalanceModel.Designer.cs">
+    <Compile Include="Models\LifeBalanceModel.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
       <DependentUpon>LifeBalanceModel.edmx</DependentUpon>
     </Compile>
-    <Compile Include="ObjectifsEpargne.cs">
+    <Compile Include="Models\ObjectifsEpargne.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="ObjectifsPersonnels.cs">
+    <Compile Include="Models\ObjectifsPersonnels.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="PaiementsPlanifies.cs">
+    <Compile Include="Models\PaiementsPlanifies.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="RealisationsHabitudes.cs">
+    <Compile Include="Models\RealisationsHabitudes.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="SessionUtilisateur.cs" />
-    <Compile Include="TableauxTaches.cs">
+    <Compile Include="Services\SessionUtilisateur.cs" />
+    <Compile Include="Models\TableauxTaches.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="Taches.cs">
+    <Compile Include="Models\Taches.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="ThemeLifeBalance.cs" />
-    <Compile Include="TransactionsFinancieres.cs">
+    <Compile Include="UI\ThemeLifeBalance.cs" />
+    <Compile Include="Models\TransactionsFinancieres.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
-    <Compile Include="Utilisateurs.cs">
+    <Compile Include="Models\Utilisateurs.cs">
       <DependentUpon>LifeBalanceModel.tt</DependentUpon>
     </Compile>
     <EmbeddedResource Include="Properties\Resources.resx">
@@ -197,11 +197,11 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <EntityDeploy Include="LifeBalanceModel.edmx">
+    <EntityDeploy Include="Models\LifeBalanceModel.edmx">
       <Generator>EntityModelCodeGenerator</Generator>
       <LastGenOutput>LifeBalanceModel.Designer.cs</LastGenOutput>
     </EntityDeploy>
-    <None Include="LifeBalanceModel.edmx.diagram">
+    <None Include="Models\LifeBalanceModel.edmx.diagram">
       <DependentUpon>LifeBalanceModel.edmx</DependentUpon>
     </None>
     <None Include="packages.config" />
@@ -219,12 +219,12 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="LifeBalanceModel.Context.tt">
+    <Content Include="Models\LifeBalanceModel.Context.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <LastGenOutput>LifeBalanceModel.Context.cs</LastGenOutput>
       <DependentUpon>LifeBalanceModel.edmx</DependentUpon>
     </Content>
-    <Content Include="LifeBalanceModel.tt">
+    <Content Include="Models\LifeBalanceModel.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
       <DependentUpon>LifeBalanceModel.edmx</DependentUpon>
       <LastGenOutput>LifeBalanceModel.cs</LastGenOutput>

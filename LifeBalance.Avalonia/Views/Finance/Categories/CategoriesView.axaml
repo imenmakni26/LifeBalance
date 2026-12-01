@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Finance.Categories.CategoriesView">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="18">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Catégories" Classes="h1" />
+        <TextBlock Text="Classez vos revenus, dépenses et tâches."
+                   Classes="muted" />
+      </StackPanel>
+
+      <Border Classes="inputCard">
+        <Grid ColumnDefinitions="2.4*,1.3*,Auto">
+          <StackPanel Spacing="6" Margin="0,0,10,0">
+            <TextBlock Text="Nom de la catégorie" Classes="label" />
+            <TextBox Watermark="Ex. Alimentation" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
+            <TextBlock Text="Type de catégorie" Classes="label" />
+            <ComboBox SelectedIndex="1">
+              <ComboBoxItem Content="0 - Revenu" />
+              <ComboBoxItem Content="1 - Depense" />
+              <ComboBoxItem Content="2 - Tache" />
+            </ComboBox>
+          </StackPanel>
+
+          <Button Grid.Column="2"
+                  Content="Ajouter catégorie"
+                  Classes="primary"
+                  VerticalAlignment="Bottom" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="1.2*,2.4*,1.4*">
+            <TextBlock Text="Id" Classes="label" />
+            <TextBlock Grid.Column="1" Text="Nom" Classes="label" />
+            <TextBlock Grid.Column="2" Text="Type" Classes="label" />
+          </Grid>
+
+          <Border Background="{StaticResource FondCarte}"
+                  BorderBrush="{StaticResource Bordure}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  MinHeight="240">
+            <TextBlock Text="Aucune catégorie enregistrée."
+                       Classes="emptyState" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Auth.LoginView">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <Border Classes="card"
+            Width="430"
+            Padding="30"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Margin="24">
+      <StackPanel Spacing="16">
+        <StackPanel Spacing="5">
+          <TextBlock Text="LifeBalance"
+                     FontSize="26"
+                     FontWeight="Bold"
+                     Foreground="{StaticResource AccentBleu}" />
+          <TextBlock Text="Connectez-vous à votre espace personnel"
+                     Classes="muted" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Nom d'utilisateur ou Email" Classes="label" />
+          <TextBox x:Name="IdentifiantTextBox"
+                   Watermark="Votre identifiant ou adresse e-mail" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Mot de passe" Classes="label" />
+          <TextBox x:Name="MotDePasseTextBox"
+                   PasswordChar="*"
+                   Watermark="Votre mot de passe" />
+        </StackPanel>
+
+        <TextBlock x:Name="MessageTextBlock"
+                   Text="Les données seront connectées lors de la phase d'intégration."
+                   Classes="muted"
+                   TextWrapping="Wrap"
+                   FontSize="11" />
+
+        <Button Content="Se connecter"
+                Classes="primary"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                Click="LoginButton_Click" />
+
+        <Button Content="Créer un compte"
+                Classes="secondary"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                Click="RegisterButton_Click" />
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

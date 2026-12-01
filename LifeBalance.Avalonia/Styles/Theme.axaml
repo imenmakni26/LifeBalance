@@ -1,0 +1,176 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <SolidColorBrush x:Key="FondPrincipal" Color="#F4F7FB" />
+    <SolidColorBrush x:Key="FondCarte" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="FondSurvol" Color="#EFF6FF" />
+    <SolidColorBrush x:Key="FondColonne" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="Bordure" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="BordureFocus" Color="#3B82F6" />
+    <SolidColorBrush x:Key="TextePrincipal" Color="#0F172A" />
+    <SolidColorBrush x:Key="TexteSecondaire" Color="#64748B" />
+    <SolidColorBrush x:Key="AccentBleu" Color="#2563EB" />
+    <SolidColorBrush x:Key="AccentBleuClair" Color="#DBEAFE" />
+    <SolidColorBrush x:Key="AccentVert" Color="#10B981" />
+    <SolidColorBrush x:Key="AccentVertClair" Color="#D1FAE5" />
+    <SolidColorBrush x:Key="AccentAmbre" Color="#D97706" />
+    <SolidColorBrush x:Key="AccentAmbreClair" Color="#FEF3C7" />
+    <SolidColorBrush x:Key="AccentRouge" Color="#DC2626" />
+    <SolidColorBrush x:Key="AccentRougeClair" Color="#FEE2E2" />
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{StaticResource FondPrincipal}" />
+    <Setter Property="FontFamily" Value="Segoe UI" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{StaticResource TextePrincipal}" />
+  </Style>
+
+  <Style Selector="TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource TextePrincipal}" />
+  </Style>
+
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.h2">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.h3">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+  </Style>
+
+  <Style Selector="TextBlock.label">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+  </Style>
+
+  <Style Selector="TextBlock.cardTitle">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+  </Style>
+
+  <Style Selector="TextBlock.cardValue">
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <Style Selector="TextBlock.emptyState">
+    <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="24" />
+  </Style>
+
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{StaticResource FondCarte}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="18" />
+  </Style>
+
+  <Style Selector="Border.inputCard">
+    <Setter Property="Background" Value="{StaticResource FondCarte}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+
+  <Style Selector="Border.sidebar">
+    <Setter Property="Background" Value="{StaticResource FondCarte}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+  </Style>
+
+  <Style Selector="Border.columnCard">
+    <Setter Property="Background" Value="{StaticResource FondColonne}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="14" />
+  </Style>
+
+  <Style Selector="Button">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="14,8" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{StaticResource AccentBleu}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBleu}" />
+  </Style>
+
+  <Style Selector="Button.success">
+    <Setter Property="Background" Value="{StaticResource AccentVert}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentVert}" />
+  </Style>
+
+  <Style Selector="Button.secondary">
+    <Setter Property="Background" Value="{StaticResource AccentBleuClair}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBleu}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBleuClair}" />
+  </Style>
+
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{StaticResource AccentRougeClair}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentRouge}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentRougeClair}" />
+  </Style>
+
+  <Style Selector="Button.nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="MinHeight" Value="42" />
+  </Style>
+
+  <Style Selector="Button.nav.active">
+    <Setter Property="Background" Value="{StaticResource AccentBleuClair}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBleu}" />
+  </Style>
+
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="10,7" />
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="10,4" />
+  </Style>
+
+  <Style Selector="NumericUpDown">
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="ListBoxItem">
+    <Setter Property="Padding" Value="8,6" />
+  </Style>
+
+  <Style Selector="TabControl">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+</Styles>
