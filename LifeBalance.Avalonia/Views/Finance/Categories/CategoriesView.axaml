@@ -1,54 +1,79 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="LifeBalance.Avalonia.Views.Finance.Categories.CategoriesView">
+             x:Class="LifeBalance.Avalonia.Views.Finance.Categories.CategoriesView"
+             x:Name="CategoriesRoot">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
     <StackPanel Spacing="18">
       <StackPanel Spacing="4">
         <TextBlock Text="Catégories" Classes="h1" />
-        <TextBlock Text="Classez vos revenus, dépenses et tâches."
-                   Classes="muted" />
+        <TextBlock Text="Catégories partagées entre vos revenus, dépenses et tâches."
+                   Classes="muted" FontSize="12" />
       </StackPanel>
 
       <Border Classes="inputCard">
-        <Grid ColumnDefinitions="2.4*,1.3*,Auto">
-          <StackPanel Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Nom de la catégorie" Classes="label" />
-            <TextBox Watermark="Ex. Alimentation" />
-          </StackPanel>
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="2.4*,1.3*,Auto">
+            <StackPanel Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Nom de la catégorie" Classes="label" />
+              <TextBox Text="{Binding CategoryName}" Watermark="Ex. Alimentation" />
+            </StackPanel>
 
-          <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Type de catégorie" Classes="label" />
-            <ComboBox SelectedIndex="1">
-              <ComboBoxItem Content="0 - Revenu" />
-              <ComboBoxItem Content="1 - Depense" />
-              <ComboBoxItem Content="2 - Tache" />
-            </ComboBox>
-          </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Type de catégorie" Classes="label" />
+              <ComboBox SelectedIndex="{Binding SelectedCategoryType}">
+                <ComboBoxItem Content="0 - Revenu" />
+                <ComboBoxItem Content="1 - Dépense" />
+                <ComboBoxItem Content="2 - Tâche" />
+              </ComboBox>
+            </StackPanel>
 
-          <Button Grid.Column="2"
-                  Content="Ajouter catégorie"
-                  Classes="primary"
-                  VerticalAlignment="Bottom" />
-        </Grid>
+            <Button Grid.Column="2"
+                    Content="+ Catégorie"
+                    Classes="primary"
+                    Command="{Binding AddCategoryCommand}"
+                    VerticalAlignment="Bottom" />
+          </Grid>
+
+          <TextBlock Text="{Binding StatusMessage}"
+                     IsVisible="{Binding HasStatusMessage}"
+                     Foreground="{StaticResource AccentBleu}"
+                     FontSize="12" />
+        </StackPanel>
       </Border>
 
       <Border Classes="card">
         <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="1.2*,2.4*,1.4*">
-            <TextBlock Text="Id" Classes="label" />
-            <TextBlock Grid.Column="1" Text="Nom" Classes="label" />
-            <TextBlock Grid.Column="2" Text="Type" Classes="label" />
+          <Grid ColumnDefinitions="2.4*,1.4*,Auto">
+            <TextBlock Text="Nom" Classes="label" />
+            <TextBlock Grid.Column="1" Text="Type" Classes="label" />
+            <TextBlock Grid.Column="2" Text="Action" Classes="label" />
           </Grid>
 
-          <Border Background="{StaticResource FondCarte}"
-                  BorderBrush="{StaticResource Bordure}"
-                  BorderThickness="1"
-                  CornerRadius="8"
-                  MinHeight="240">
-            <TextBlock Text="Aucune catégorie enregistrée."
-                       Classes="emptyState" />
-          </Border>
+          <TextBlock Text="Aucune catégorie enregistrée."
+                     Classes="emptyState"
+                     IsVisible="{Binding HasNoCategories}" />
+
+          <ItemsControl ItemsSource="{Binding Categories}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="listRow">
+                  <Grid ColumnDefinitions="2.4*,1.4*,Auto">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Background="{StaticResource AccentBleuClair}" CornerRadius="6" Padding="8,3"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding TypeLabel}" FontSize="11" Foreground="{StaticResource AccentBleu}" FontWeight="SemiBold" />
+                    </Border>
+                    <Button Grid.Column="2"
+                            Content="Supprimer"
+                            Classes="small danger"
+                            Command="{Binding #CategoriesRoot.DataContext.DeleteCategoryCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </Border>
     </StackPanel>

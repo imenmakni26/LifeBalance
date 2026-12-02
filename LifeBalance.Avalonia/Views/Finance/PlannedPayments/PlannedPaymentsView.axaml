@@ -1,0 +1,199 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Finance.PlannedPayments.PlannedPaymentsView"
+             x:Name="PlannedRoot">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="16">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Paiements planifiés" Classes="h1" />
+          <TextBlock Text="Un paiement planifié n'impacte votre solde qu'après confirmation atomique."
+                     Classes="muted" FontSize="12" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Text="Compte à débiter :" Classes="label" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding ActiveAccounts}"
+                    SelectedItem="{Binding ConfirmationAccount}"
+                    DisplayMemberBinding="{Binding Name}"
+                    MinWidth="170" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Add Planned Payment -->
+      <Border Classes="inputCard">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="1.6*,1.2*">
+            <StackPanel Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Libellé du paiement" Classes="label" />
+              <TextBox Text="{Binding PaymentName}" Watermark="Ex. Facture Internet" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="5">
+              <TextBlock Text="Catégorie (Dépense)" Classes="label" />
+              <ComboBox ItemsSource="{Binding ExpenseCategories}"
+                        SelectedItem="{Binding SelectedCategory}"
+                        DisplayMemberBinding="{Binding Name}"
+                        PlaceholderText="Catégorie"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+          </Grid>
+
+          <Grid ColumnDefinitions="1*,1.3*,Auto">
+            <StackPanel Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Montant (TND)" Classes="label" />
+              <NumericUpDown Value="{Binding Amount}"
+                             Minimum="0.001"
+                             Maximum="999999999"
+                             Increment="5"
+                             FormatString="N3"
+                             HorizontalAlignment="Stretch" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Date d'échéance" Classes="label" />
+              <DatePicker SelectedDate="{Binding DueDate}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+
+            <Button Grid.Column="2"
+                    Content="+ Planifier"
+                    Classes="primary"
+                    Command="{Binding AddPaymentCommand}"
+                    VerticalAlignment="Bottom" />
+          </Grid>
+
+          <TextBlock Text="{Binding StatusMessage}"
+                     IsVisible="{Binding HasStatusMessage}"
+                     Foreground="{StaticResource AccentBleu}"
+                     FontSize="12" />
+        </StackPanel>
+      </Border>
+
+      <!-- 3-Column Kanban (Figure 7: Planned / Paid / Cancelled) -->
+      <Grid ColumnDefinitions="*,*,*">
+        <!-- Planned -->
+        <Border Grid.Column="0" Classes="columnCard" Margin="0,0,12,0" VerticalAlignment="Top">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Width="9" Height="9" CornerRadius="5" Background="{StaticResource AccentBleu}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="Planned" Classes="h3" Margin="8,0,0,0" />
+              <Border Grid.Column="2" Background="{StaticResource GrisBadge}" CornerRadius="10" Padding="8,2">
+                <TextBlock Text="{Binding PlannedCount}" FontSize="11" FontWeight="SemiBold" Classes="muted" />
+              </Border>
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding PlannedItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="taskCard" Margin="0,0,0,8">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Text="{Binding Amount, StringFormat='{}{0:N3} TND'}" FontWeight="Bold" />
+                      </Grid>
+
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding DueDateText}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                        <Border Background="{StaticResource GrisBadge}" CornerRadius="6" Padding="6,2">
+                          <TextBlock Text="{Binding CategoryName}" FontSize="10" Classes="muted" />
+                        </Border>
+                        <Border IsVisible="{Binding IsDue}" Background="{StaticResource AccentRougeClair}" CornerRadius="6" Padding="7,2">
+                          <TextBlock Text="Due" FontSize="10" Foreground="{StaticResource AccentRouge}" FontWeight="Bold" />
+                        </Border>
+                      </StackPanel>
+
+                      <Grid ColumnDefinitions="*,Auto">
+                        <Button Content="Confirmer le paiement"
+                                Classes="small primary"
+                                Command="{Binding #PlannedRoot.DataContext.ConfirmPaymentCommand}"
+                                CommandParameter="{Binding}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                Margin="0,0,6,0" />
+                        <Button Grid.Column="1"
+                                Content="Annuler"
+                                Classes="small danger"
+                                Command="{Binding #PlannedRoot.DataContext.CancelPaymentCommand}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Paid -->
+        <Border Grid.Column="1" Classes="columnCard" Margin="0,0,12,0" VerticalAlignment="Top">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Width="9" Height="9" CornerRadius="5" Background="{StaticResource AccentVert}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="Paid" Classes="h3" Margin="8,0,0,0" />
+              <Border Grid.Column="2" Background="{StaticResource GrisBadge}" CornerRadius="10" Padding="8,2">
+                <TextBlock Text="{Binding PaidCount}" FontSize="11" FontWeight="SemiBold" Classes="muted" />
+              </Border>
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding PaidItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="taskCard" Margin="0,0,0,8">
+                    <StackPanel Spacing="6">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Text="{Binding Amount, StringFormat='{}{0:N3} TND'}" FontWeight="Bold" />
+                      </Grid>
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding DueDateText}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                        <Border Background="{StaticResource AccentVertClair}" CornerRadius="6" Padding="7,2">
+                          <TextBlock Text="Payé ✓" FontSize="10" Foreground="#047857" FontWeight="Bold" />
+                        </Border>
+                        <TextBlock Text="→ transaction liée" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Cancelled -->
+        <Border Grid.Column="2" Classes="columnCard" VerticalAlignment="Top">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Width="9" Height="9" CornerRadius="5" Background="{StaticResource TexteSecondaire}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="Cancelled" Classes="h3" Margin="8,0,0,0" />
+              <Border Grid.Column="2" Background="{StaticResource GrisBadge}" CornerRadius="10" Padding="8,2">
+                <TextBlock Text="{Binding CancelledCount}" FontSize="11" FontWeight="SemiBold" Classes="muted" />
+              </Border>
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding CancelledItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="taskCard" Margin="0,0,0,8">
+                    <StackPanel Spacing="6">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Text="{Binding Amount, StringFormat='{}{0:N3} TND'}" FontWeight="Bold" Classes="muted" />
+                      </Grid>
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding DueDateText}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                        <Border Background="{StaticResource GrisBadge}" CornerRadius="6" Padding="7,2">
+                          <TextBlock Text="Annulé" FontSize="10" Classes="muted" FontWeight="SemiBold" />
+                        </Border>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

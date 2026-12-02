@@ -7,16 +7,26 @@
     <SolidColorBrush x:Key="FondColonne" Color="#F8FAFC" />
     <SolidColorBrush x:Key="Bordure" Color="#E2E8F0" />
     <SolidColorBrush x:Key="BordureFocus" Color="#3B82F6" />
+
+    <!-- Dark Sidebar Palette (matches design reference) -->
+    <SolidColorBrush x:Key="SidebarBg" Color="#0F172A" />
+    <SolidColorBrush x:Key="SidebarSurface" Color="#1E293B" />
+    <SolidColorBrush x:Key="SidebarBorder" Color="#1E293B" />
+    <SolidColorBrush x:Key="SidebarText" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="SidebarMuted" Color="#64748B" />
+
     <SolidColorBrush x:Key="TextePrincipal" Color="#0F172A" />
     <SolidColorBrush x:Key="TexteSecondaire" Color="#64748B" />
     <SolidColorBrush x:Key="AccentBleu" Color="#2563EB" />
     <SolidColorBrush x:Key="AccentBleuClair" Color="#DBEAFE" />
+    <SolidColorBrush x:Key="AccentTeal" Color="#14B8A6" />
     <SolidColorBrush x:Key="AccentVert" Color="#10B981" />
     <SolidColorBrush x:Key="AccentVertClair" Color="#D1FAE5" />
     <SolidColorBrush x:Key="AccentAmbre" Color="#D97706" />
     <SolidColorBrush x:Key="AccentAmbreClair" Color="#FEF3C7" />
     <SolidColorBrush x:Key="AccentRouge" Color="#DC2626" />
     <SolidColorBrush x:Key="AccentRougeClair" Color="#FEE2E2" />
+    <SolidColorBrush x:Key="GrisBadge" Color="#F1F5F9" />
   </Styles.Resources>
 
   <Style Selector="Window">
@@ -32,7 +42,7 @@
 
   <Style Selector="TextBlock.h1">
     <Setter Property="FontSize" Value="24" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontWeight" Value="Bold" />
   </Style>
 
   <Style Selector="TextBlock.h2">
@@ -50,20 +60,27 @@
   </Style>
 
   <Style Selector="TextBlock.label">
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
   </Style>
 
-  <Style Selector="TextBlock.cardTitle">
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+  <Style Selector="TextBlock.kpiLabel">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
   </Style>
 
-  <Style Selector="TextBlock.cardValue">
+  <Style Selector="TextBlock.kpiValue">
     <Setter Property="FontSize" Value="22" />
     <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <Style Selector="TextBlock.sidebarSection">
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource SidebarMuted}" />
+    <Setter Property="Margin" Value="12,12,0,4" />
   </Style>
 
   <Style Selector="TextBlock.emptyState">
@@ -81,6 +98,14 @@
     <Setter Property="Padding" Value="18" />
   </Style>
 
+  <Style Selector="Border.kpiCard">
+    <Setter Property="Background" Value="{StaticResource FondCarte}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="16,14" />
+  </Style>
+
   <Style Selector="Border.inputCard">
     <Setter Property="Background" Value="{StaticResource FondCarte}" />
     <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
@@ -90,9 +115,7 @@
   </Style>
 
   <Style Selector="Border.sidebar">
-    <Setter Property="Background" Value="{StaticResource FondCarte}" />
-    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
-    <Setter Property="BorderThickness" Value="0,0,1,0" />
+    <Setter Property="Background" Value="{StaticResource SidebarBg}" />
   </Style>
 
   <Style Selector="Border.columnCard">
@@ -103,16 +126,107 @@
     <Setter Property="Padding" Value="14" />
   </Style>
 
+  <Style Selector="Border.columnCard.dragOver">
+    <Setter Property="Background" Value="{StaticResource FondSurvol}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBleu}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+
+  <Style Selector="Border.taskCard.dragOver">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBleu}" />
+    <Setter Property="BorderThickness" Value="2,3,2,1" />
+    <Setter Property="Background" Value="{StaticResource FondSurvol}" />
+  </Style>
+
+  <Style Selector="Border.taskCard">
+    <Setter Property="Background" Value="{StaticResource FondCarte}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="13" />
+  </Style>
+
+  <Style Selector="Border.taskCard:pointerover">
+    <Setter Property="BorderBrush" Value="{StaticResource BordureFocus}" />
+    <Setter Property="Background" Value="#FAFCFF" />
+  </Style>
+
+  <Style Selector="Border.kpiCard">
+    <Setter Property="Background" Value="{StaticResource FondCarte}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="16,14" />
+  </Style>
+
+  <Style Selector="Border.kpiCard:pointerover">
+    <Setter Property="BorderBrush" Value="#CBD5E1" />
+  </Style>
+
+  <Style Selector="Border.listRow">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="6,10" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <Style Selector="Border.listRow:pointerover">
+    <Setter Property="Background" Value="{StaticResource FondColonne}" />
+  </Style>
+
   <Style Selector="Button">
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Padding" Value="14,8" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="CornerRadius" Value="8" />
     <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Button.small">
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="CornerRadius" Value="6" />
   </Style>
 
   <Style Selector="Button.primary">
     <Setter Property="Background" Value="{StaticResource AccentBleu}" />
     <Setter Property="Foreground" Value="White" />
     <Setter Property="BorderBrush" Value="{StaticResource AccentBleu}" />
+  </Style>
+
+  <Style Selector="Button.gradientPrimary">
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Background">
+      <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+        <GradientStop Offset="0" Color="#2563EB" />
+        <GradientStop Offset="1" Color="#10B981" />
+      </LinearGradientBrush>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.gradientPrimary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Opacity" Value="0.92" />
+  </Style>
+
+  <Style Selector="Button.link">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBleu}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="4,2" />
+  </Style>
+
+  <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Opacity" Value="0.8" />
   </Style>
 
   <Style Selector="Button.success">
@@ -127,6 +241,13 @@
     <Setter Property="BorderBrush" Value="{StaticResource AccentBleuClair}" />
   </Style>
 
+  <Style Selector="Button.ghost">
+    <Setter Property="Background" Value="{StaticResource GrisBadge}" />
+    <Setter Property="Foreground" Value="{StaticResource TextePrincipal}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
   <Style Selector="Button.danger">
     <Setter Property="Background" Value="{StaticResource AccentRougeClair}" />
     <Setter Property="Foreground" Value="{StaticResource AccentRouge}" />
@@ -135,42 +256,54 @@
 
   <Style Selector="Button.nav">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+    <Setter Property="Foreground" Value="{StaticResource SidebarText}" />
     <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
-    <Setter Property="Padding" Value="14,0" />
-    <Setter Property="MinHeight" Value="42" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+
+  <Style Selector="Button.nav:pointerover">
+    <Setter Property="Background" Value="{StaticResource SidebarSurface}" />
+    <Setter Property="Foreground" Value="White" />
   </Style>
 
   <Style Selector="Button.nav.active">
-    <Setter Property="Background" Value="{StaticResource AccentBleuClair}" />
-    <Setter Property="Foreground" Value="{StaticResource AccentBleu}" />
+    <Setter Property="Background" Value="{StaticResource AccentBleu}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
   <Style Selector="TextBox">
     <Setter Property="MinHeight" Value="36" />
     <Setter Property="Padding" Value="10,7" />
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
 
   <Style Selector="ComboBox">
     <Setter Property="MinHeight" Value="36" />
     <Setter Property="Padding" Value="10,4" />
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
 
   <Style Selector="NumericUpDown">
     <Setter Property="MinHeight" Value="36" />
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
 
-  <Style Selector="ListBox">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{StaticResource BordureFocus}" />
+    <Setter Property="BorderThickness" Value="1.5" />
   </Style>
 
-  <Style Selector="ListBoxItem">
-    <Setter Property="Padding" Value="8,6" />
-  </Style>
-
-  <Style Selector="TabControl">
-    <Setter Property="Background" Value="Transparent" />
+  <Style Selector="ProgressBar">
+    <Setter Property="MinHeight" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="#E2E8F0" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBleu}" />
   </Style>
 </Styles>

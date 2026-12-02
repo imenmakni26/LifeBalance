@@ -1,81 +1,267 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:components="clr-namespace:LifeBalance.Avalonia.Views.Shared.Components"
+             xmlns:conv="clr-namespace:LifeBalance.Avalonia.Converters"
              x:Class="LifeBalance.Avalonia.Views.Dashboard.DashboardView">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="20">
+    <StackPanel Spacing="18">
+      <!-- Header -->
       <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Spacing="4">
-          <TextBlock Text="Vue d'ensemble" Classes="h1" />
-          <TextBlock Text="Un aperçu de votre productivité et de votre situation financière."
-                     Classes="muted" />
+        <StackPanel Spacing="3">
+          <TextBlock Text="{Binding GreetingTitle}" Classes="h1" />
+          <TextBlock Text="{Binding MonthSubtitle}" Classes="muted" FontSize="12" />
         </StackPanel>
         <Button Grid.Column="1"
                 Content="Actualiser"
                 Classes="secondary"
+                Command="{Binding RefreshCommand}"
                 VerticalAlignment="Center" />
       </Grid>
 
+      <!-- Finance KPI Row (Figure 5) -->
       <Grid ColumnDefinitions="*,*,*,*">
-        <components:StatCard Title="Tâches actives"
-                             Value="—"
-                             Detail="À faire et en cours"
-                             AccentBrush="#2563EB"
-                             Margin="0,0,10,0" />
-        <components:StatCard Grid.Column="1"
-                             Title="Habitudes actives"
-                             Value="—"
-                             Detail="Suivi quotidien"
-                             AccentBrush="#10B981"
-                             Margin="0,0,10,0" />
-        <components:StatCard Grid.Column="2"
-                             Title="Solde courant comptes"
-                             Value="— TND"
-                             Detail="Tous les comptes actifs"
-                             AccentBrush="#D97706"
-                             Margin="0,0,10,0" />
-        <components:StatCard Grid.Column="3"
-                             Title="Budgets actifs"
-                             Value="—"
-                             Detail="Période en cours"
-                             AccentBrush="#DC2626" />
+        <Border Classes="kpiCard" Margin="0,0,10,0">
+          <StackPanel Spacing="4">
+            <TextBlock Text="SOLDE TOTAL" Classes="kpiLabel" />
+            <TextBlock Text="{Binding TotalBalanceValue}" Classes="kpiValue" />
+            <TextBlock Text="{Binding ActiveAccountsDetail}" Classes="muted" FontSize="11" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Classes="kpiCard" Margin="0,0,10,0">
+          <StackPanel Spacing="4">
+            <TextBlock Text="REVENUS · MOIS" Classes="kpiLabel" />
+            <TextBlock Text="{Binding MonthlyIncomeValue}" Classes="kpiValue" Foreground="{StaticResource AccentVert}" />
+            <TextBlock Text="{Binding MonthlyIncomeDetail}" Classes="muted" FontSize="11" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="2" Classes="kpiCard" Margin="0,0,10,0">
+          <StackPanel Spacing="4">
+            <TextBlock Text="DÉPENSES · MOIS" Classes="kpiLabel" />
+            <TextBlock Text="{Binding MonthlyExpenseValue}" Classes="kpiValue" Foreground="{StaticResource AccentRouge}" />
+            <TextBlock Text="{Binding MonthlyExpenseDetail}" Classes="muted" FontSize="11" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="3" Classes="kpiCard">
+          <StackPanel Spacing="4">
+            <TextBlock Text="ÉPARGNE CUMULÉE" Classes="kpiLabel" />
+            <TextBlock Text="{Binding TotalSavingsValue}" Classes="kpiValue" Foreground="{StaticResource AccentBleu}" />
+            <TextBlock Text="{Binding ActiveSavingsDetail}" Classes="muted" FontSize="11" />
+          </StackPanel>
+        </Border>
       </Grid>
 
-      <Border Classes="card">
-        <StackPanel Spacing="14">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="Tâches récentes" Classes="h3" />
-            <TextBlock Grid.Column="1"
-                       Text="10 dernières"
-                       Classes="muted"
-                       FontSize="11"
-                       VerticalAlignment="Center" />
-          </Grid>
+      <!-- Productivity & Budgets Summary Row -->
+      <Grid ColumnDefinitions="*,*,*">
+        <Border Classes="kpiCard" Margin="0,0,10,0">
+          <StackPanel Spacing="2">
+            <TextBlock Text="TÂCHES ACTIVES" Classes="kpiLabel" />
+            <TextBlock Text="{Binding ActiveTasksValue}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource AccentBleu}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="kpiCard" Margin="0,0,10,0">
+          <StackPanel Spacing="2">
+            <TextBlock Text="HABITUDES ACTIVES" Classes="kpiLabel" />
+            <TextBlock Text="{Binding ActiveHabitsValue}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource AccentVert}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="kpiCard">
+          <StackPanel Spacing="2">
+            <TextBlock Text="BUDGETS SUIVIS" Classes="kpiLabel" />
+            <TextBlock Text="{Binding ActiveBudgetsValue}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource AccentAmbre}" />
+          </StackPanel>
+        </Border>
+      </Grid>
 
-          <Border Background="{StaticResource FondColonne}"
-                  BorderBrush="{StaticResource Bordure}"
-                  BorderThickness="1"
-                  CornerRadius="8"
-                  Padding="12,9">
-            <Grid ColumnDefinitions="2.2*,1.4*,0.8*,1.2*">
-              <TextBlock Text="Titre" Classes="label" />
-              <TextBlock Grid.Column="1" Text="Colonne" Classes="label" />
-              <TextBlock Grid.Column="2" Text="Priorité" Classes="label" />
-              <TextBlock Grid.Column="3" Text="Échéance" Classes="label" />
+      <!-- Budgets & Savings Progress (Figure 5) -->
+      <Grid ColumnDefinitions="*,*">
+        <Border Grid.Column="0" Classes="card" Margin="0,0,10,0">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Budgets en cours" Classes="h3" />
+              <Border Grid.Column="1" Background="{StaticResource AccentBleuClair}" CornerRadius="6" Padding="8,2">
+                <TextBlock Text="calculé" FontSize="11" Foreground="{StaticResource AccentBleu}" FontWeight="SemiBold" />
+              </Border>
             </Grid>
-          </Border>
 
-          <Border Background="{StaticResource FondCarte}"
-                  BorderBrush="{StaticResource Bordure}"
-                  BorderThickness="1"
-                  CornerRadius="8"
-                  MinHeight="150">
-            <TextBlock Text="Aucune tâche à afficher pour le moment."
-                       Classes="emptyState" />
-          </Border>
-        </StackPanel>
-      </Border>
+            <TextBlock Text="Aucun budget configuré." Classes="muted" IsVisible="{Binding HasNoBudgets}" />
+
+            <ItemsControl ItemsSource="{Binding CurrentBudgets}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="5" Margin="0,0,0,12">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding CategoryName}" FontWeight="SemiBold" />
+                      <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold">
+                        <Run Text="{Binding Consumed, StringFormat='{}{0:N0}'}" />
+                        <Run Text=" / " />
+                        <Run Text="{Binding AmountLimit, StringFormat='{}{0:N0} TND'}" />
+                      </TextBlock>
+                    </Grid>
+                    <ProgressBar Maximum="100"
+                                 Value="{Binding Percentage}"
+                                 Foreground="{Binding Percentage, Converter={x:Static conv:BudgetProgressBrushConverter.Instance}}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="muted" FontSize="11"
+                                 Text="{Binding RoundedPercentage, StringFormat='{}{0} % consommé'}" />
+                      <TextBlock Grid.Column="1" Classes="muted" FontSize="11"
+                                 Text="{Binding Remaining, StringFormat='reste {0:N0} TND'}" />
+                    </Grid>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Objectifs d'épargne" Classes="h3" />
+              <Border Grid.Column="1" Background="{StaticResource AccentVertClair}" CornerRadius="6" Padding="8,2">
+                <TextBlock Text="Σ contributions" FontSize="11" Foreground="#047857" FontWeight="SemiBold" />
+              </Border>
+            </Grid>
+
+            <TextBlock Text="Aucun objectif d'épargne." Classes="muted" IsVisible="{Binding HasNoSavings}" />
+
+            <ItemsControl ItemsSource="{Binding SavingsGoals}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="5" Margin="0,0,0,12">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold">
+                        <Run Text="{Binding AccumulatedAmount, StringFormat='{}{0:N0}'}" />
+                        <Run Text=" / " />
+                        <Run Text="{Binding TargetAmount, StringFormat='{}{0:N0} TND'}" />
+                      </TextBlock>
+                    </Grid>
+                    <ProgressBar Maximum="100" Value="{Binding Percentage}" Foreground="{StaticResource AccentVert}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="muted" FontSize="11">
+                        <Run Text="{Binding RoundedPercentage, StringFormat='{}{0} %'}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding DeadlineText}" />
+                      </TextBlock>
+                      <TextBlock Grid.Column="1" Classes="muted" FontSize="11"
+                                 Text="{Binding Remaining, StringFormat='reste {0:N0} TND'}" />
+                    </Grid>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Dernières transactions · à venir & Tâches récentes (Figure 5) -->
+      <Grid ColumnDefinitions="*,*">
+        <Border Grid.Column="0" Classes="card" Margin="0,0,10,0">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Dernières transactions · à venir" Classes="h3" />
+            <TextBlock Text="Aucune transaction récente." Classes="muted" IsVisible="{Binding HasNoTransactions}" />
+
+            <ItemsControl ItemsSource="{Binding RecentTransactions}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="listRow">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                      <Border Width="28" Height="28" CornerRadius="14"
+                              Background="{Binding IsIncome, Converter={x:Static conv:IncomeBadgeBackgroundConverter.Instance}}"
+                              Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding IsIncome, Converter={x:Static conv:IncomeArrowConverter.Instance}}"
+                                   Foreground="{Binding IsIncome, Converter={x:Static conv:IncomeForegroundConverter.Instance}}"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Description}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding AccountName}" Classes="muted" FontSize="11" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Background="{StaticResource GrisBadge}" CornerRadius="6" Padding="8,2" VerticalAlignment="Center" Margin="8,0">
+                        <TextBlock Text="{Binding CategoryName}" FontSize="11" Classes="muted" />
+                      </Border>
+                      <TextBlock Grid.Column="3"
+                                 Text="{Binding FormattedAmount}"
+                                 Foreground="{Binding IsIncome, Converter={x:Static conv:IncomeForegroundConverter.Instance}}"
+                                 FontWeight="Bold"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl ItemsSource="{Binding UpcomingPayments}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="listRow">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                      <Border Width="28" Height="28" CornerRadius="14"
+                              Background="{StaticResource AccentAmbreClair}"
+                              Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="⏱"
+                                   Foreground="{StaticResource AccentAmbre}"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding DueDateText, StringFormat='Planned · échéance {0}'}" Classes="muted" FontSize="11" />
+                      </StackPanel>
+                      <Border Grid.Column="2" IsVisible="{Binding IsDue}" Background="{StaticResource AccentRougeClair}" CornerRadius="6" Padding="7,2" VerticalAlignment="Center" Margin="6,0">
+                        <TextBlock Text="Due" FontSize="10" Foreground="{StaticResource AccentRouge}" FontWeight="Bold" />
+                      </Border>
+                      <Border Grid.Column="3" Background="{StaticResource GrisBadge}" CornerRadius="6" Padding="8,2" VerticalAlignment="Center" Margin="6,0">
+                        <TextBlock Text="{Binding CategoryName}" FontSize="11" Classes="muted" />
+                      </Border>
+                      <TextBlock Grid.Column="4" Text="{Binding Amount, StringFormat='{}{0:N3} TND'}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Tâches récentes" Classes="h3" />
+            <TextBlock Text="Aucune tâche à afficher." Classes="muted" IsVisible="{Binding HasNoTasks}" />
+            <ItemsControl ItemsSource="{Binding RecentTasks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="listRow">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                      <StackPanel Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding ColumnName}" Classes="muted" FontSize="11" />
+                      </StackPanel>
+                      <Border Grid.Column="1"
+                              Background="{Binding Priority, Converter={x:Static conv:PriorityBackgroundConverter.Instance}}"
+                              CornerRadius="6"
+                              Padding="8,2"
+                              VerticalAlignment="Center"
+                              Margin="8,0">
+                        <TextBlock Text="{Binding PriorityLabel}"
+                                   FontSize="11"
+                                   Foreground="{Binding Priority, Converter={x:Static conv:PriorityForegroundConverter.Instance}}"
+                                   FontWeight="SemiBold" />
+                      </Border>
+                      <TextBlock Grid.Column="2" Text="{Binding DueDateText}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

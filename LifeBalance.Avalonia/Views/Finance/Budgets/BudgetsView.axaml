@@ -1,31 +1,40 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="LifeBalance.Avalonia.Views.Finance.Budgets.BudgetsView">
-  <Grid RowDefinitions="Auto,*">
-    <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,18">
-      <TextBlock Text="Budgets &amp; Épargne" Classes="h1" />
-      <TextBlock Text="Pilotez vos limites mensuelles et vos objectifs d'épargne."
-                 Classes="muted" />
-    </StackPanel>
+             xmlns:conv="clr-namespace:LifeBalance.Avalonia.Converters"
+             x:Class="LifeBalance.Avalonia.Views.Finance.Budgets.BudgetsView"
+             x:Name="BudgetsRoot">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="18">
+      <StackPanel Spacing="3">
+        <TextBlock Text="Budgets &amp; Épargne" Classes="h1" />
+        <TextBlock Text="Consommation calculée depuis vos dépenses réelles et progression par contributions."
+                   Classes="muted" FontSize="12" />
+      </StackPanel>
 
-    <TabControl Grid.Row="1">
-      <TabItem Header="Budgets">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="18" Margin="0,16,0,0">
-            <Border Classes="inputCard">
-              <Grid ColumnDefinitions="2*,1.2*,Auto">
-                <StackPanel Spacing="6" Margin="0,0,10,0">
+      <TextBlock Text="{Binding StatusMessage}"
+                 IsVisible="{Binding HasStatusMessage}"
+                 Foreground="{StaticResource AccentBleu}"
+                 FontSize="12" />
+
+      <!-- 2-Column Layout matching Figure 8 -->
+      <Grid ColumnDefinitions="*,*">
+        <!-- Left Column: Budgets -->
+        <StackPanel Grid.Column="0" Spacing="14" Margin="0,0,12,0">
+          <Border Classes="inputCard">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Nouveau budget (mois en cours)" Classes="h3" />
+              <Grid ColumnDefinitions="1.5*,1*,Auto">
+                <StackPanel Spacing="5" Margin="0,0,8,0">
                   <TextBlock Text="Catégorie" Classes="label" />
-                  <ComboBox SelectedIndex="0" PlaceholderText="Global">
-                    <ComboBoxItem Content="Global" />
-                    <ComboBoxItem Content="Alimentation" />
-                  </ComboBox>
+                  <ComboBox ItemsSource="{Binding ExpenseCategories}"
+                            SelectedItem="{Binding SelectedBudgetCategory}"
+                            DisplayMemberBinding="{Binding Name}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
-                  <TextBlock Text="Montant limite" Classes="label" />
-                  <NumericUpDown Value="500"
+                <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,8,0">
+                  <TextBlock Text="Plafond (TND)" Classes="label" />
+                  <NumericUpDown Value="{Binding BudgetLimit}"
                                  Minimum="0.001"
                                  Maximum="999999999"
                                  Increment="50"
@@ -33,88 +42,177 @@
                 </StackPanel>
 
                 <Button Grid.Column="2"
-                        Content="Ajouter budget"
+                        Content="+ Budget"
                         Classes="primary"
+                        Command="{Binding AddBudgetCommand}"
                         VerticalAlignment="Bottom" />
               </Grid>
-            </Border>
+            </StackPanel>
+          </Border>
 
-            <Border Classes="card">
-              <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="1.5*,1*,1*,1*,1.1*,1.1*">
-                  <TextBlock Text="Catégorie" Classes="label" />
-                  <TextBlock Grid.Column="1" Text="Montant limite" Classes="label" />
-                  <TextBlock Grid.Column="2" Text="Consommé" Classes="label" />
-                  <TextBlock Grid.Column="3" Text="Restant" Classes="label" />
-                  <TextBlock Grid.Column="4" Text="Date début" Classes="label" />
-                  <TextBlock Grid.Column="5" Text="Date fin" Classes="label" />
-                </Grid>
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Budgets actifs" Classes="h3" />
+              <TextBlock Text="Aucun budget enregistré." Classes="emptyState" IsVisible="{Binding HasNoBudgets}" />
 
-                <Border Background="{StaticResource FondCarte}"
-                        BorderBrush="{StaticResource Bordure}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        MinHeight="210">
-                  <TextBlock Text="Aucun budget enregistré."
-                             Classes="emptyState" />
-                </Border>
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+              <ItemsControl ItemsSource="{Binding Budgets}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" Padding="0,12">
+                      <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                          <TextBlock Text="{Binding CategoryName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <Run Text="{Binding Consumed, StringFormat='{}{0:N0}'}" />
+                            <Run Text=" / " />
+                            <Run Text="{Binding AmountLimit, StringFormat='{}{0:N0} TND'}" />
+                          </TextBlock>
+                          <Button Grid.Column="2"
+                                  Content="✕"
+                                  Classes="small danger"
+                                  Command="{Binding #BudgetsRoot.DataContext.DeleteBudgetCommand}"
+                                  CommandParameter="{Binding}" />
+                        </Grid>
 
-      <TabItem Header="Objectifs d'épargne">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="18" Margin="0,16,0,0">
-            <Border Classes="inputCard">
-              <Grid ColumnDefinitions="2*,1.2*,Auto">
-                <StackPanel Spacing="6" Margin="0,0,10,0">
-                  <TextBlock Text="Nom de l'objectif" Classes="label" />
-                  <TextBox Watermark="Ex. Fonds d'urgence" />
+                        <ProgressBar Maximum="100"
+                                     Value="{Binding Percentage}"
+                                     Foreground="{Binding Percentage, Converter={x:Static conv:BudgetProgressBrushConverter.Instance}}" />
+
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Classes="muted" FontSize="11"
+                                     Text="{Binding RoundedPercentage, StringFormat='{}{0} % consommé'}" />
+                          <TextBlock Grid.Column="1" Classes="muted" FontSize="11"
+                                     Text="{Binding Remaining, StringFormat='reste {0:N0} TND'}" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Right Column: Savings Goals + Contributions -->
+        <StackPanel Grid.Column="1" Spacing="14">
+          <Border Classes="inputCard">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Nouvel objectif d'épargne" Classes="h3" />
+              <Grid ColumnDefinitions="1.5*,1*">
+                <StackPanel Spacing="5" Margin="0,0,8,0">
+                  <TextBlock Text="Nom" Classes="label" />
+                  <TextBox Text="{Binding SavingsGoalName}" Watermark="Ex. Ordinateur portable" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
-                  <TextBlock Text="Montant cible" Classes="label" />
-                  <NumericUpDown Value="1000"
+                <StackPanel Grid.Column="1" Spacing="5">
+                  <TextBlock Text="Cible (TND)" Classes="label" />
+                  <NumericUpDown Value="{Binding SavingsTargetAmount}"
                                  Minimum="0.001"
                                  Maximum="999999999"
                                  Increment="100"
-                                 FormatString="N3" />
+                                 FormatString="N3"
+                                 HorizontalAlignment="Stretch" />
+                </StackPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="5" Margin="0,0,8,0">
+                  <TextBlock Text="Échéance (optionnelle)" Classes="label" />
+                  <DatePicker SelectedDate="{Binding SavingsDeadline}" HorizontalAlignment="Stretch" />
                 </StackPanel>
 
-                <Button Grid.Column="2"
-                        Content="Ajouter objectif"
+                <Button Grid.Column="1"
+                        Content="+ Objectif"
                         Classes="success"
+                        Command="{Binding AddSavingsGoalCommand}"
                         VerticalAlignment="Bottom" />
               </Grid>
-            </Border>
+            </StackPanel>
+          </Border>
 
-            <Border Classes="card">
-              <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="1.5*,1*,1*,1*,1.1*,0.8*">
-                  <TextBlock Text="Nom" Classes="label" />
-                  <TextBlock Grid.Column="1" Text="Montant cible" Classes="label" />
-                  <TextBlock Grid.Column="2" Text="Épargne cumulée" Classes="label" />
-                  <TextBlock Grid.Column="3" Text="Restant" Classes="label" />
-                  <TextBlock Grid.Column="4" Text="Date création" Classes="label" />
-                  <TextBlock Grid.Column="5" Text="Statut" Classes="label" />
-                </Grid>
+          <Border Classes="inputCard">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Ajouter une contribution" Classes="h3" />
+              <Grid ColumnDefinitions="1.4*,1*">
+                <StackPanel Spacing="5" Margin="0,0,8,0">
+                  <TextBlock Text="Objectif" Classes="label" />
+                  <ComboBox ItemsSource="{Binding SavingsGoals}"
+                            SelectedItem="{Binding SelectedSavingsGoal}"
+                            DisplayMemberBinding="{Binding Name}"
+                            PlaceholderText="Sélectionner"
+                            HorizontalAlignment="Stretch" />
+                </StackPanel>
 
-                <Border Background="{StaticResource FondCarte}"
-                        BorderBrush="{StaticResource Bordure}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        MinHeight="210">
-                  <TextBlock Text="Aucun objectif d'épargne enregistré."
-                             Classes="emptyState" />
-                </Border>
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
-    </TabControl>
-  </Grid>
+                <StackPanel Grid.Column="1" Spacing="5">
+                  <TextBlock Text="Montant (TND)" Classes="label" />
+                  <NumericUpDown Value="{Binding ContributionAmount}"
+                                 Minimum="0.001"
+                                 Maximum="999999999"
+                                 Increment="50"
+                                 FormatString="N3"
+                                 HorizontalAlignment="Stretch" />
+                </StackPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="5" Margin="0,0,8,0">
+                  <TextBlock Text="Note" Classes="label" />
+                  <TextBox Text="{Binding ContributionNote}" Watermark="Ex. Épargne mensuelle" />
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        Content="+ Contribution"
+                        Classes="primary"
+                        Command="{Binding AddContributionCommand}"
+                        VerticalAlignment="Bottom" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Objectifs d'épargne" Classes="h3" />
+              <TextBlock Text="Aucun objectif d'épargne enregistré." Classes="emptyState" IsVisible="{Binding HasNoSavingsGoals}" />
+
+              <ItemsControl ItemsSource="{Binding SavingsGoals}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" Padding="0,12">
+                      <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <Run Text="{Binding AccumulatedAmount, StringFormat='{}{0:N0}'}" />
+                            <Run Text=" / " />
+                            <Run Text="{Binding TargetAmount, StringFormat='{}{0:N0} TND'}" />
+                          </TextBlock>
+                          <Button Grid.Column="2"
+                                  Content="✕"
+                                  Classes="small danger"
+                                  Command="{Binding #BudgetsRoot.DataContext.DeleteSavingsGoalCommand}"
+                                  CommandParameter="{Binding}" />
+                        </Grid>
+
+                        <ProgressBar Maximum="100" Value="{Binding Percentage}" Foreground="{StaticResource AccentVert}" />
+
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Classes="muted" FontSize="11">
+                            <Run Text="{Binding RoundedPercentage, StringFormat='{}{0} %'}" />
+                            <Run Text=" · " />
+                            <Run Text="{Binding DeadlineText}" />
+                          </TextBlock>
+                          <TextBlock Grid.Column="1" Classes="muted" FontSize="11"
+                                     Text="{Binding Remaining, StringFormat='reste {0:N0} TND'}" />
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

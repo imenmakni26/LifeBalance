@@ -1,88 +1,177 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="LifeBalance.Avalonia.Views.Finance.Transactions.TransactionsView">
+             xmlns:conv="clr-namespace:LifeBalance.Avalonia.Converters"
+             x:Class="LifeBalance.Avalonia.Views.Finance.Transactions.TransactionsView"
+             x:Name="TransactionsRoot">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="18">
-      <StackPanel Spacing="4">
-        <TextBlock Text="Transactions Financières" Classes="h1" />
-        <TextBlock Text="Enregistrez vos revenus et dépenses."
-                   Classes="muted" />
-      </StackPanel>
+    <StackPanel Spacing="16">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Transactions Financières" Classes="h1" />
+          <TextBlock Text="Source de vérité comptable : revenus et dépenses catégorisés."
+                     Classes="muted" FontSize="12" />
+        </StackPanel>
+        <Button Grid.Column="1"
+                Content="Actualiser"
+                Classes="secondary"
+                Command="{Binding RefreshCommand}"
+                VerticalAlignment="Center" />
+      </Grid>
 
+      <!-- Add / Edit Transaction Card -->
       <Border Classes="inputCard">
-        <Grid ColumnDefinitions="1.4*,1.4*,1.1*,1.1*,1.8*,Auto,Auto,Auto">
-          <StackPanel Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Compte" Classes="label" />
-            <ComboBox SelectedIndex="0" PlaceholderText="Sélectionner">
-              <ComboBoxItem Content="Compte courant" />
-            </ComboBox>
-          </StackPanel>
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="1.3*,1.3*,1*,1*">
+            <StackPanel Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Compte" Classes="label" />
+              <ComboBox ItemsSource="{Binding Accounts}"
+                        SelectedItem="{Binding SelectedAccount}"
+                        DisplayMemberBinding="{Binding Name}"
+                        PlaceholderText="Compte"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
 
-          <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Catégorie" Classes="label" />
-            <ComboBox SelectedIndex="0" PlaceholderText="Sélectionner">
-              <ComboBoxItem Content="Alimentation" />
-            </ComboBox>
-          </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Catégorie" Classes="label" />
+              <ComboBox ItemsSource="{Binding CategoriesForType}"
+                        SelectedItem="{Binding SelectedCategory}"
+                        DisplayMemberBinding="{Binding Name}"
+                        PlaceholderText="Catégorie"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
 
-          <StackPanel Grid.Column="2" Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Type" Classes="label" />
-            <ComboBox SelectedIndex="1">
-              <ComboBoxItem Content="0 - Revenu" />
-              <ComboBoxItem Content="1 - Depense" />
-            </ComboBox>
-          </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Type" Classes="label" />
+              <ComboBox SelectedIndex="{Binding SelectedType}" HorizontalAlignment="Stretch">
+                <ComboBoxItem Content="0 - Revenu" />
+                <ComboBoxItem Content="1 - Dépense" />
+              </ComboBox>
+            </StackPanel>
 
-          <StackPanel Grid.Column="3" Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Montant" Classes="label" />
-            <NumericUpDown Value="10"
-                           Minimum="0.001"
-                           Maximum="999999999"
-                           Increment="1"
-                           FormatString="N3" />
-          </StackPanel>
-
-          <StackPanel Grid.Column="4" Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Description" Classes="label" />
-            <TextBox Watermark="Ex. Courses de la semaine" />
-          </StackPanel>
-
-          <Button Grid.Column="5"
-                  Content="Enregistrer"
-                  Classes="success"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,8,0" />
-          <Button Grid.Column="6"
-                  Content="Modifier"
-                  Classes="secondary"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,8,0" />
-          <Button Grid.Column="7"
-                  Content="Annuler"
-                  Classes="danger"
-                  VerticalAlignment="Bottom" />
-        </Grid>
-      </Border>
-
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="1.3*,1.3*,0.9*,1*,2*,1.1*">
-            <TextBlock Text="Compte" Classes="label" />
-            <TextBlock Grid.Column="1" Text="Catégorie" Classes="label" />
-            <TextBlock Grid.Column="2" Text="Type" Classes="label" />
-            <TextBlock Grid.Column="3" Text="Montant" Classes="label" />
-            <TextBlock Grid.Column="4" Text="Description" Classes="label" />
-            <TextBlock Grid.Column="5" Text="Date" Classes="label" />
+            <StackPanel Grid.Column="3" Spacing="5">
+              <TextBlock Text="Montant (TND)" Classes="label" />
+              <NumericUpDown Value="{Binding Amount}"
+                             Minimum="0.001"
+                             Maximum="999999999"
+                             Increment="1"
+                             FormatString="N3"
+                             HorizontalAlignment="Stretch" />
+            </StackPanel>
           </Grid>
 
-          <Border Background="{StaticResource FondCarte}"
-                  BorderBrush="{StaticResource Bordure}"
-                  BorderThickness="1"
-                  CornerRadius="8"
-                  MinHeight="240">
-            <TextBlock Text="Aucune transaction enregistrée."
-                       Classes="emptyState" />
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Description" Classes="label" />
+              <TextBox Text="{Binding Description}" Watermark="Ex. Courses Monoprix" />
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Content="+ Transaction"
+                    Classes="primary"
+                    Command="{Binding AddTransactionCommand}"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,8,0" />
+            <Button Grid.Column="2"
+                    Content="Modifier"
+                    Classes="secondary"
+                    Command="{Binding UpdateTransactionCommand}"
+                    VerticalAlignment="Bottom" />
+          </Grid>
+
+          <TextBlock Text="{Binding StatusMessage}"
+                     IsVisible="{Binding HasStatusMessage}"
+                     Foreground="{StaticResource AccentBleu}"
+                     FontSize="12" />
+        </StackPanel>
+      </Border>
+
+      <!-- Filter Bar & Transactions List (Figure 6) -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <WrapPanel Orientation="Horizontal">
+            <ComboBox ItemsSource="{Binding Accounts}"
+                      SelectedItem="{Binding FilterAccount}"
+                      DisplayMemberBinding="{Binding Name}"
+                      PlaceholderText="Tous les comptes"
+                      MinWidth="160"
+                      Margin="0,0,8,6" />
+            <ComboBox SelectedIndex="{Binding FilterTypeIndex}"
+                      MinWidth="160"
+                      Margin="0,0,8,6">
+              <ComboBoxItem Content="Revenus + Dépenses" />
+              <ComboBoxItem Content="Revenus uniquement" />
+              <ComboBoxItem Content="Dépenses uniquement" />
+            </ComboBox>
+            <CheckBox Content="Mois en cours uniquement"
+                      IsChecked="{Binding FilterCurrentMonthOnly}"
+                      VerticalAlignment="Center"
+                      Margin="4,0,12,6" />
+            <Button Content="Réinitialiser filtres"
+                    Classes="small ghost"
+                    Command="{Binding ClearFiltersCommand}"
+                    VerticalAlignment="Center"
+                    Margin="0,0,0,6" />
+          </WrapPanel>
+
+          <TextBlock Text="Aucune transaction enregistrée."
+                     Classes="emptyState"
+                     IsVisible="{Binding HasNoTransactions}" />
+
+          <ItemsControl ItemsSource="{Binding Transactions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="listRow">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
+                    <Border Width="30" Height="30" CornerRadius="15"
+                            Background="{Binding IsIncome, Converter={x:Static conv:IncomeBadgeBackgroundConverter.Instance}}"
+                            Margin="0,0,12,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding IsIncome, Converter={x:Static conv:IncomeArrowConverter.Instance}}"
+                                 FontWeight="Bold"
+                                 Foreground="{Binding IsIncome, Converter={x:Static conv:IncomeForegroundConverter.Instance}}"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Description}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding AccountName}" Classes="muted" FontSize="11" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2" Background="{StaticResource GrisBadge}" CornerRadius="6" Padding="8,3"
+                            VerticalAlignment="Center" Margin="10,0">
+                      <TextBlock Text="{Binding CategoryName}" FontSize="11" Classes="muted" FontWeight="SemiBold" />
+                    </Border>
+
+                    <TextBlock Grid.Column="3" Text="{Binding FormattedDate}" Classes="muted" FontSize="12"
+                               VerticalAlignment="Center" Margin="8,0" />
+
+                    <TextBlock Grid.Column="4"
+                               Text="{Binding FormattedAmount}"
+                               Foreground="{Binding IsIncome, Converter={x:Static conv:IncomeForegroundConverter.Instance}}"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center"
+                               Margin="8,0,12,0" />
+
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Button Content="✎"
+                              Classes="small ghost"
+                              Command="{Binding #TransactionsRoot.DataContext.SelectTransactionCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Content="Supprimer"
+                              Classes="small danger"
+                              Command="{Binding #TransactionsRoot.DataContext.DeleteTransactionCommand}"
+                              CommandParameter="{Binding}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- Summary Footer (Figure 6) -->
+          <Border BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+            <TextBlock Text="{Binding SummaryText}" Classes="muted" FontSize="12" FontWeight="SemiBold" />
           </Border>
         </StackPanel>
       </Border>

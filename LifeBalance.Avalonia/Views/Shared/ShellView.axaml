@@ -2,71 +2,148 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="LifeBalance.Avalonia.Views.Shared.ShellView">
   <Grid ColumnDefinitions="235,*">
+    <!-- Dark Navy Sidebar matching design reference -->
     <Border Grid.Column="0" Classes="sidebar">
-      <Grid RowDefinitions="Auto,*,Auto" Margin="14">
-        <StackPanel Grid.Row="0" Spacing="3" Margin="10,8,10,0">
+      <Grid RowDefinitions="Auto,*,Auto" Margin="14,18">
+        <!-- Brand Header (matching Figure 2 & 5) -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="6,0,6,20">
+          <Border Width="34" Height="34" CornerRadius="9">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Offset="0" Color="#2563EB" />
+                <GradientStop Offset="1" Color="#14B8A6" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <Path Data="M 4,14 L 9,14 L 12,7 L 16,20 L 19,12 L 22,14 L 26,14"
+                  Stroke="White"
+                  StrokeThickness="2.2"
+                  StrokeLineCap="Round"
+                  StrokeJoin="Round"
+                  Width="28"
+                  Height="28"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center" />
+          </Border>
           <TextBlock Text="LifeBalance"
-                     FontSize="21"
+                     FontSize="18"
                      FontWeight="Bold"
-                     Foreground="{StaticResource AccentBleu}" />
-          <TextBlock Text="Productivité &amp; Finance"
-                     Classes="muted"
-                     FontSize="11" />
+                     Foreground="White"
+                     VerticalAlignment="Center" />
         </StackPanel>
 
-        <StackPanel Grid.Row="1" Spacing="4" Margin="0,26,0,0">
-          <TextBlock Text="NAVIGATION"
-                     Classes="label"
-                     Margin="14,0,0,8" />
+        <!-- Navigation Groups -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="3">
+            <TextBlock Text="PRODUCTIVITY" Classes="sidebarSection" />
+            <Button x:Name="TasksButton"
+                    Classes="nav"
+                    Click="TasksButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#60A5FA" VerticalAlignment="Center" />
+                <TextBlock Text="Tableaux" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="HabitsButton"
+                    Classes="nav"
+                    Click="HabitsButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#34D399" VerticalAlignment="Center" />
+                <TextBlock Text="Habitudes" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="GoalsButton"
+                    Classes="nav"
+                    Click="GoalsButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#FBBF24" VerticalAlignment="Center" />
+                <TextBlock Text="Objectifs" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
 
-          <Button x:Name="DashboardButton"
-                  Classes="nav active"
-                  Content="Tableau de bord"
-                  Click="DashboardButton_Click" />
-          <Button x:Name="TasksButton"
-                  Classes="nav"
-                  Content="Tâches &amp; Tableaux"
-                  Click="TasksButton_Click" />
-          <Button x:Name="HabitsButton"
-                  Classes="nav"
-                  Content="Habitudes"
-                  Click="HabitsButton_Click" />
-          <Button x:Name="AccountsButton"
-                  Classes="nav"
-                  Content="Comptes"
-                  Click="AccountsButton_Click" />
-          <Button x:Name="TransactionsButton"
-                  Classes="nav"
-                  Content="Transactions"
-                  Click="TransactionsButton_Click" />
-          <Button x:Name="BudgetsButton"
-                  Classes="nav"
-                  Content="Budgets &amp; Épargne"
-                  Click="BudgetsButton_Click" />
-          <Button x:Name="CategoriesButton"
-                  Classes="nav"
-                  Content="Catégories"
-                  Click="CategoriesButton_Click" />
-        </StackPanel>
+            <TextBlock Text="FINANCE" Classes="sidebarSection" Margin="12,18,0,4" />
+            <Button x:Name="DashboardButton"
+                    Classes="nav active"
+                    Click="DashboardButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#93C5FD" VerticalAlignment="Center" />
+                <TextBlock Text="Vue d'ensemble" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="AccountsButton"
+                    Classes="nav"
+                    Click="AccountsButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#94A3B8" VerticalAlignment="Center" />
+                <TextBlock Text="Comptes" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="TransactionsButton"
+                    Classes="nav"
+                    Click="TransactionsButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#94A3B8" VerticalAlignment="Center" />
+                <TextBlock Text="Transactions" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="PlannedPaymentsButton"
+                    Classes="nav"
+                    Click="PlannedPaymentsButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#94A3B8" VerticalAlignment="Center" />
+                <TextBlock Text="Paiements planifiés" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="BudgetsButton"
+                    Classes="nav"
+                    Click="BudgetsButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#94A3B8" VerticalAlignment="Center" />
+                <TextBlock Text="Budgets &amp; Épargne" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="CategoriesButton"
+                    Classes="nav"
+                    Click="CategoriesButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#94A3B8" VerticalAlignment="Center" />
+                <TextBlock Text="Catégories" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </ScrollViewer>
 
-        <StackPanel Grid.Row="2" Spacing="10">
-          <Border Background="{StaticResource FondColonne}"
-                  BorderBrush="{StaticResource Bordure}"
-                  BorderThickness="1"
+        <!-- User Profile & Logout -->
+        <StackPanel Grid.Row="2" Spacing="10" Margin="0,12,0,0">
+          <Border Background="{StaticResource SidebarSurface}"
                   CornerRadius="10"
-                  Padding="12">
-            <StackPanel Spacing="3">
-              <TextBlock Text="Session active" Classes="label" />
-              <TextBlock Text="Mode maquette UI" FontWeight="SemiBold" />
-              <TextBlock Text="Les services existants seront branchés ensuite."
-                         Classes="muted"
-                         FontSize="10"
-                         TextWrapping="Wrap" />
+                  Padding="12,10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="30" Height="30" CornerRadius="15" Background="#14B8A6">
+                <TextBlock x:Name="UserInitialsText"
+                           Text="U"
+                           Foreground="White"
+                           FontWeight="Bold"
+                           FontSize="12"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+              </Border>
+              <StackPanel VerticalAlignment="Center" Spacing="1">
+                <TextBlock x:Name="UserNameText"
+                           Text="Utilisateur"
+                           Foreground="White"
+                           FontWeight="SemiBold"
+                           FontSize="12" />
+                <TextBlock x:Name="UserEmailText"
+                           Text=""
+                           Foreground="#94A3B8"
+                           FontSize="10" />
+              </StackPanel>
             </StackPanel>
           </Border>
           <Button x:Name="LogoutButton"
                   Content="Déconnexion"
-                  Classes="danger"
+                  Background="#1E293B"
+                  Foreground="#FCA5A5"
                   HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center"
                   Click="LogoutButton_Click" />

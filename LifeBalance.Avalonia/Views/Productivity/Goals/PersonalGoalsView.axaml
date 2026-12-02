@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Productivity.Goals.PersonalGoalsView"
+             x:Name="GoalsRoot">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="18">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Objectifs Personnels" Classes="h1" />
+        <TextBlock Text="Reliez vos tâches quotidiennes à vos objectifs à long terme."
+                   Classes="muted" FontSize="12" />
+      </StackPanel>
+
+      <Border Classes="inputCard">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="1.4*,1.6*">
+            <StackPanel Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Nom de l'objectif" Classes="label" />
+              <TextBox Text="{Binding GoalName}" Watermark="Ex. Réussir le semestre" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="5">
+              <TextBlock Text="Description (optionnelle)" Classes="label" />
+              <TextBox Text="{Binding GoalDescription}" Watermark="Ex. Valider tous les modules" />
+            </StackPanel>
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="5" Margin="0,0,10,0" HorizontalAlignment="Left" MinWidth="240">
+              <TextBlock Text="Date cible (optionnelle)" Classes="label" />
+              <DatePicker SelectedDate="{Binding TargetDate}" />
+            </StackPanel>
+            <Button Grid.Column="1"
+                    Content="+ Objectif"
+                    Classes="primary"
+                    Command="{Binding AddGoalCommand}"
+                    VerticalAlignment="Bottom" />
+          </Grid>
+
+          <TextBlock Text="{Binding StatusMessage}"
+                     IsVisible="{Binding HasStatusMessage}"
+                     Foreground="{StaticResource AccentRouge}"
+                     FontSize="12" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="2*,2*,1.1*,0.9*,1*,Auto">
+            <TextBlock Text="Objectif" Classes="label" />
+            <TextBlock Grid.Column="1" Text="Description" Classes="label" />
+            <TextBlock Grid.Column="2" Text="Date cible" Classes="label" />
+            <TextBlock Grid.Column="3" Text="Tâches liées" Classes="label" />
+            <TextBlock Grid.Column="4" Text="Statut" Classes="label" />
+            <TextBlock Grid.Column="5" Text="Actions" Classes="label" />
+          </Grid>
+
+          <TextBlock Text="Aucun objectif personnel enregistré."
+                     Classes="emptyState"
+                     IsVisible="{Binding HasNoGoals}" />
+
+          <ItemsControl ItemsSource="{Binding Goals}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="listRow">
+                  <Grid ColumnDefinitions="2*,2*,1.1*,0.9*,1*,Auto">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Description}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding TargetDateText}" Classes="muted" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{Binding LinkedTasksCount}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Border Grid.Column="4" Background="{StaticResource AccentBleuClair}" CornerRadius="6" Padding="8,3"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding StatusLabel}" FontSize="11" Foreground="{StaticResource AccentBleu}" FontWeight="SemiBold" />
+                    </Border>
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Button Content="Atteint"
+                              Classes="small success"
+                              Command="{Binding #GoalsRoot.DataContext.MarkCompletedCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Content="Supprimer"
+                              Classes="small danger"
+                              Command="{Binding #GoalsRoot.DataContext.DeleteGoalCommand}"
+                              CommandParameter="{Binding}" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

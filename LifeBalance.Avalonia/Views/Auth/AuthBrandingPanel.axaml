@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LifeBalance.Avalonia.Views.Auth.AuthBrandingPanel">
+  <Grid>
+    <!-- Deep Navy-to-Royal-Blue gradient matching reference -->
+    <Border>
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="40%,100%">
+          <GradientStop Offset="0" Color="#0A192F" />
+          <GradientStop Offset="0.55" Color="#0F275C" />
+          <GradientStop Offset="1" Color="#143282" />
+        </LinearGradientBrush>
+      </Border.Background>
+    </Border>
+
+    <!-- Subtle top-right teal glow -->
+    <Border IsHitTestVisible="False" Opacity="0.35">
+      <Border.Background>
+        <RadialGradientBrush Center="88%,12%" GradientOrigin="88%,12%" RadiusX="55%" RadiusY="45%">
+          <GradientStop Offset="0" Color="#14B8A6" />
+          <GradientStop Offset="1" Color="#0014B8A6" />
+        </RadialGradientBrush>
+      </Border.Background>
+    </Border>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="44,38">
+      <!-- Brand Header -->
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <Border Width="42" Height="42" CornerRadius="11">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+              <GradientStop Offset="0" Color="#2563EB" />
+              <GradientStop Offset="1" Color="#14B8A6" />
+            </LinearGradientBrush>
+          </Border.Background>
+          <Path Data="M 5,17 L 11,17 L 15,8 L 19,24 L 23,14 L 26,17 L 31,17"
+                Stroke="White"
+                StrokeThickness="2.4"
+                StrokeLineCap="Round"
+                StrokeJoin="Round"
+                Width="36"
+                Height="32"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center" />
+        </Border>
+        <TextBlock Text="LifeBalance"
+                   FontSize="22"
+                   FontWeight="Bold"
+                   Foreground="White"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Hero Copy & Bullet Points -->
+      <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="18" MaxWidth="420" HorizontalAlignment="Left">
+        <StackPanel Spacing="2">
+          <TextBlock Text="Organiser sa vie,"
+                     FontSize="34"
+                     FontWeight="Bold"
+                     Foreground="White"
+                     LineHeight="40" />
+          <TextBlock FontSize="34" FontWeight="Bold" LineHeight="40" TextWrapping="Wrap">
+            <Run Text="équilibrer" Foreground="#2DD4BF" />
+            <Run Text=" son budget." Foreground="White" />
+          </TextBlock>
+        </StackPanel>
+
+        <TextBlock Text="Une application unique pour gérer vos tâches, habitudes, comptes, budgets et épargne."
+                   Foreground="#CBD5E1"
+                   FontSize="14.5"
+                   LineHeight="22"
+                   TextWrapping="Wrap" />
+
+        <StackPanel Spacing="12" Margin="0,8,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Ellipse Width="7" Height="7" Fill="#2DD4BF" VerticalAlignment="Center" />
+            <TextBlock Text="Tableaux Kanban, habitudes et objectifs" Foreground="#E2E8F0" FontSize="13.5" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Ellipse Width="7" Height="7" Fill="#2DD4BF" VerticalAlignment="Center" />
+            <TextBlock Text="Comptes, budgets et paiements planifiés" Foreground="#E2E8F0" FontSize="13.5" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Ellipse Width="7" Height="7" Fill="#2DD4BF" VerticalAlignment="Center" />
+            <TextBlock Text="Données isolées par utilisateur" Foreground="#E2E8F0" FontSize="13.5" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- Footer -->
+      <TextBlock Grid.Row="2"
+                 Text="MVP · Novembre 2026"
+                 Foreground="#94A3B8"
+                 FontSize="12" />
+    </Grid>
+  </Grid>
+</UserControl>

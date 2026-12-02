@@ -1,71 +1,129 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="LifeBalance.Avalonia.Views.Productivity.Habits.HabitsView">
+             x:Class="LifeBalance.Avalonia.Views.Productivity.Habits.HabitsView"
+             x:Name="HabitsRoot">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
     <StackPanel Spacing="18">
       <StackPanel Spacing="4">
-        <TextBlock Text="Suivi des Habitudes" Classes="h1" />
-        <TextBlock Text="Créez vos habitudes et validez-les au quotidien."
-                   Classes="muted" />
+        <TextBlock Text="Habitudes" Classes="h1" />
+        <TextBlock Text="{Binding WeekRangeLabel}" Classes="muted" FontSize="12" />
       </StackPanel>
 
       <Border Classes="inputCard">
-        <Grid ColumnDefinitions="2.4*,1.3*,Auto,Auto,Auto,Auto">
-          <StackPanel Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Nom de l'habitude" Classes="label" />
-            <TextBox Watermark="Ex. Lire 20 minutes" />
-          </StackPanel>
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="2.4*,1.3*,Auto">
+            <StackPanel Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Nom de l'habitude" Classes="label" />
+              <TextBox Text="{Binding HabitName}" Watermark="Ex. Lecture 20 min" />
+            </StackPanel>
 
-          <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Fréquence" Classes="label" />
-            <ComboBox SelectedIndex="0">
-              <ComboBoxItem Content="0 - Quotidienne" />
-              <ComboBoxItem Content="1 - Hebdomadaire" />
-              <ComboBoxItem Content="2 - Mensuelle" />
-            </ComboBox>
-          </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,10,0">
+              <TextBlock Text="Fréquence" Classes="label" />
+              <ComboBox SelectedIndex="{Binding SelectedFrequency}">
+                <ComboBoxItem Content="0 - Quotidienne" />
+                <ComboBoxItem Content="1 - Hebdomadaire" />
+                <ComboBoxItem Content="2 - Mensuelle" />
+              </ComboBox>
+            </StackPanel>
 
-          <Button Grid.Column="2"
-                  Content="Ajouter habitude"
-                  Classes="primary"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,8,0" />
-          <Button Grid.Column="3"
-                  Content="Valider aujourd'hui"
-                  Classes="success"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,8,0" />
-          <Button Grid.Column="4"
-                  Content="Archiver"
-                  Classes="secondary"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,8,0" />
-          <Button Grid.Column="5"
-                  Content="Supprimer"
-                  Classes="danger"
-                  VerticalAlignment="Bottom" />
-        </Grid>
-      </Border>
-
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="2.2*,1.3*,1.2*,0.8*,1*">
-            <TextBlock Text="Habitude" Classes="label" />
-            <TextBlock Grid.Column="1" Text="Fréquence" Classes="label" />
-            <TextBlock Grid.Column="2" Text="Date de début" Classes="label" />
-            <TextBlock Grid.Column="3" Text="Active" Classes="label" />
-            <TextBlock Grid.Column="4" Text="Réalisations" Classes="label" />
+            <Button Grid.Column="2"
+                    Content="+ Habitude"
+                    Classes="primary"
+                    Command="{Binding AddHabitCommand}"
+                    VerticalAlignment="Bottom" />
           </Grid>
 
-          <Border Background="{StaticResource FondCarte}"
-                  BorderBrush="{StaticResource Bordure}"
-                  BorderThickness="1"
-                  CornerRadius="8"
-                  MinHeight="240">
-            <TextBlock Text="Aucune habitude enregistrée."
-                       Classes="emptyState" />
-          </Border>
+          <TextBlock Text="{Binding StatusMessage}"
+                     IsVisible="{Binding HasStatusMessage}"
+                     Foreground="{StaticResource AccentBleu}"
+                     FontSize="12" />
+        </StackPanel>
+      </Border>
+
+      <!-- Habits Weekly Tracker Card (Figure 3) -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="2*,1*,1.8*,1*,Auto">
+            <TextBlock Text="Habitude" Classes="label" />
+            <TextBlock Grid.Column="1" Text="Fréquence" Classes="label" />
+            <TextBlock Grid.Column="2" Text="L   M   M   J   V   S   D" Classes="label" />
+            <TextBlock Grid.Column="3" Text="Série &amp; total" Classes="label" />
+            <TextBlock Grid.Column="4" Text="Actions" Classes="label" />
+          </Grid>
+
+          <TextBlock Text="Aucune habitude enregistrée."
+                     Classes="emptyState"
+                     IsVisible="{Binding HasNoHabits}" />
+
+          <ItemsControl ItemsSource="{Binding Habits}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="listRow">
+                  <Grid ColumnDefinitions="2*,1*,1.8*,1*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding StartDate, StringFormat='Depuis le {0:dd/MM/yyyy}'}" Classes="muted" FontSize="11" />
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Background="{StaticResource GrisBadge}" CornerRadius="6" Padding="8,3"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding FrequencyLabel}" FontSize="11" Classes="muted" FontWeight="SemiBold" />
+                    </Border>
+
+                    <!-- 7-day completion boxes (L M M J V S D) -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                      <Border Width="18" Height="18" CornerRadius="4" Background="#E2E8F0">
+                        <Border Width="18" Height="18" CornerRadius="4" Background="#14B8A6" IsVisible="{Binding WeekCompletions[0]}" />
+                      </Border>
+                      <Border Width="18" Height="18" CornerRadius="4" Background="#E2E8F0">
+                        <Border Width="18" Height="18" CornerRadius="4" Background="#14B8A6" IsVisible="{Binding WeekCompletions[1]}" />
+                      </Border>
+                      <Border Width="18" Height="18" CornerRadius="4" Background="#E2E8F0">
+                        <Border Width="18" Height="18" CornerRadius="4" Background="#14B8A6" IsVisible="{Binding WeekCompletions[2]}" />
+                      </Border>
+                      <Border Width="18" Height="18" CornerRadius="4" Background="#E2E8F0">
+                        <Border Width="18" Height="18" CornerRadius="4" Background="#14B8A6" IsVisible="{Binding WeekCompletions[3]}" />
+                      </Border>
+                      <Border Width="18" Height="18" CornerRadius="4" Background="#E2E8F0">
+                        <Border Width="18" Height="18" CornerRadius="4" Background="#14B8A6" IsVisible="{Binding WeekCompletions[4]}" />
+                      </Border>
+                      <Border Width="18" Height="18" CornerRadius="4" Background="#E2E8F0">
+                        <Border Width="18" Height="18" CornerRadius="4" Background="#14B8A6" IsVisible="{Binding WeekCompletions[5]}" />
+                      </Border>
+                      <Border Width="18" Height="18" CornerRadius="4" Background="#E2E8F0">
+                        <Border Width="18" Height="18" CornerRadius="4" Background="#14B8A6" IsVisible="{Binding WeekCompletions[6]}" />
+                      </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Border Background="{StaticResource AccentVertClair}" CornerRadius="6" Padding="8,3">
+                        <TextBlock Text="{Binding CurrentStreak, StringFormat='Série : {0} j'}"
+                                   FontSize="11" Foreground="#047857" FontWeight="SemiBold" />
+                      </Border>
+                      <TextBlock Text="{Binding TotalCompletions, StringFormat='({0})'}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                      <Button Content="✓ Aujourd'hui"
+                              Classes="small success"
+                              Command="{Binding #HabitsRoot.DataContext.ValidateTodayCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Content="Archiver"
+                              Classes="small ghost"
+                              Command="{Binding #HabitsRoot.DataContext.ToggleArchiveCommand}"
+                              CommandParameter="{Binding}" />
+                      <Button Content="✕"
+                              Classes="small danger"
+                              Command="{Binding #HabitsRoot.DataContext.DeleteHabitCommand}"
+                              CommandParameter="{Binding}"
+                              ToolTip.Tip="Supprimer cette habitude" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </Border>
     </StackPanel>

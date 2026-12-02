@@ -1,119 +1,280 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="LifeBalance.Avalonia.Views.Productivity.Tasks.TasksView">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="18">
-      <StackPanel Spacing="4">
-        <TextBlock Text="Tâches &amp; Tableaux" Classes="h1" />
-        <TextBlock Text="Organisez vos tâches dans un tableau Kanban."
-                   Classes="muted" />
-      </StackPanel>
-
-      <Border Classes="inputCard">
-        <Grid ColumnDefinitions="1.4*,2.2*,0.9*,Auto,Auto,Auto">
-          <StackPanel Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Tableau" Classes="label" />
-            <ComboBox SelectedIndex="0">
-              <ComboBoxItem Content="Mon tableau Kanban" />
-            </ComboBox>
+             xmlns:conv="clr-namespace:LifeBalance.Avalonia.Converters"
+             x:Class="LifeBalance.Avalonia.Views.Productivity.Tasks.TasksView"
+             x:Name="TasksRoot">
+  <Grid>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="16">
+        <!-- Responsive Header + Board Switcher + Add Board/Column -->
+        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Row="0" Grid.Column="0" Spacing="3">
+            <TextBlock Text="Tableaux Kanban" Classes="h1" />
+            <TextBlock Text="Glissez-déposez vos tâches entre colonnes ou pour les réordonner."
+                       Classes="muted" FontSize="12" />
           </StackPanel>
 
-          <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Titre de la tâche" Classes="label" />
-            <TextBox Watermark="Ex. Préparer le rapport mensuel" />
-          </StackPanel>
-
-          <StackPanel Grid.Column="2" Spacing="6" Margin="0,0,10,0">
-            <TextBlock Text="Priorité" Classes="label" />
-            <ComboBox SelectedIndex="1">
-              <ComboBoxItem Content="0 - Basse" />
-              <ComboBoxItem Content="1 - Normale" />
-              <ComboBoxItem Content="2 - Haute" />
-            </ComboBox>
-          </StackPanel>
-
-          <Button Grid.Column="3"
-                  Content="Ajouter"
-                  Classes="primary"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,8,0" />
-          <Button Grid.Column="4"
-                  Content="Modifier"
-                  Classes="secondary"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,8,0" />
-          <Button Grid.Column="5"
-                  Content="Supprimer"
-                  Classes="danger"
-                  VerticalAlignment="Bottom" />
+          <WrapPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                     Orientation="Horizontal"
+                     Margin="0,10,0,0">
+            <ComboBox ItemsSource="{Binding Boards}"
+                      SelectedItem="{Binding SelectedBoard}"
+                      DisplayMemberBinding="{Binding Name}"
+                      MinWidth="190"
+                      Margin="0,0,8,6" />
+            <TextBox Text="{Binding NewBoardName}" Watermark="Nouveau tableau..." Width="155" Margin="0,0,6,6" />
+            <Button Content="+ Tableau" Classes="ghost" Command="{Binding CreateBoardCommand}" Margin="0,0,12,6" />
+            <TextBox Text="{Binding NewColumnName}" Watermark="Nouvelle colonne..." Width="155" Margin="0,0,6,6" />
+            <Button Content="+ Colonne" Classes="secondary" Command="{Binding AddColumnCommand}" Margin="0,0,0,6" />
+          </WrapPanel>
         </Grid>
+
+        <!-- 4 Board KPIs (Figure 2) -->
+        <Grid ColumnDefinitions="*,*,*,*">
+          <Border Classes="kpiCard" Margin="0,0,10,0">
+            <StackPanel Spacing="3">
+              <TextBlock Text="TÂCHES" Classes="kpiLabel" />
+              <TextBlock Text="{Binding TotalTasksCount}" Classes="kpiValue" />
+              <TextBlock Text="dans le tableau actif" Classes="muted" FontSize="11" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="1" Classes="kpiCard" Margin="0,0,10,0">
+            <StackPanel Spacing="3">
+              <TextBlock Text="EN COURS" Classes="kpiLabel" />
+              <TextBlock Text="{Binding InProgressCount}" Classes="kpiValue" Foreground="{StaticResource AccentAmbre}" />
+              <TextBlock Text="tâches actives" Classes="muted" FontSize="11" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="kpiCard" Margin="0,0,10,0">
+            <StackPanel Spacing="3">
+              <TextBlock Text="TERMINÉES" Classes="kpiLabel" />
+              <TextBlock Text="{Binding CompletedCount}" Classes="kpiValue" Foreground="{StaticResource AccentVert}" />
+              <TextBlock Text="{Binding CompletedPercentage, StringFormat='{}{0} % du tableau'}" Classes="muted" FontSize="11" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="3" Classes="kpiCard">
+            <StackPanel Spacing="3">
+              <TextBlock Text="ÉCHÉANCES ≤ 7 J" Classes="kpiLabel" />
+              <TextBlock Text="{Binding DueSoonCount}" Classes="kpiValue" Foreground="{StaticResource AccentRouge}" />
+              <TextBlock Text="à traiter rapidement" Classes="muted" FontSize="11" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- Responsive Task Creation / Edit Bar -->
+        <Border Classes="inputCard">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="2*,1*,1.2*,1.2*">
+              <StackPanel Spacing="5" Margin="0,0,10,0">
+                <TextBlock Text="Titre de la tâche" Classes="label" />
+                <TextBox Text="{Binding TaskTitle}" Watermark="Ex. Préparer la présentation System Design" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,10,0">
+                <TextBlock Text="Priorité" Classes="label" />
+                <ComboBox SelectedIndex="{Binding SelectedPriority}" HorizontalAlignment="Stretch">
+                  <ComboBoxItem Content="0 - Basse" />
+                  <ComboBoxItem Content="1 - Moyenne" />
+                  <ComboBoxItem Content="2 - Haute" />
+                </ComboBox>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2" Spacing="5" Margin="0,0,10,0">
+                <TextBlock Text="Échéance" Classes="label" />
+                <DatePicker SelectedDate="{Binding TaskDueDate}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="3" Spacing="5">
+                <TextBlock Text="Objectif lié (optionnel)" Classes="label" />
+                <ComboBox ItemsSource="{Binding AvailableGoals}"
+                          SelectedItem="{Binding SelectedGoal}"
+                          DisplayMemberBinding="{Binding Name}"
+                          PlaceholderText="Aucun"
+                          HorizontalAlignment="Stretch" />
+              </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Text="{Binding StatusMessage}"
+                         IsVisible="{Binding HasStatusMessage}"
+                         Foreground="{StaticResource AccentBleu}"
+                         FontSize="12"
+                         VerticalAlignment="Center" />
+              <Button Grid.Column="1"
+                      Content="+ Nouvelle tâche"
+                      Classes="primary"
+                      Command="{Binding AddTaskCommand}"
+                      Margin="0,0,8,0" />
+              <Button Grid.Column="2"
+                      Content="Modifier sélection"
+                      Classes="secondary"
+                      Command="{Binding UpdateTaskCommand}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Dynamic Kanban Columns with Drag & Drop -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding Columns}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="14" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="columnCard"
+                        Width="310"
+                        MinHeight="240"
+                        VerticalAlignment="Top"
+                        DragDrop.AllowDrop="True"
+                        Loaded="ColumnBorder_Loaded">
+                  <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                      <Border Width="9" Height="9" CornerRadius="5"
+                              Background="{Binding IsCompleted, Converter={x:Static conv:ColumnDotBrushConverter.Instance}}"
+                              VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding Name}"
+                                 Classes="h3"
+                                 Margin="8,0,6,0"
+                                 TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center" />
+                      <Border Grid.Column="2"
+                              Background="{StaticResource GrisBadge}"
+                              CornerRadius="10"
+                              Padding="8,2"
+                              VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Tasks.Count}" FontSize="11" FontWeight="SemiBold" Classes="muted" />
+                      </Border>
+                      <Button Grid.Column="3"
+                              Content="✕"
+                              Classes="small danger"
+                              IsVisible="{Binding IsDeletable}"
+                              Command="{Binding #TasksRoot.DataContext.RequestDeleteColumnCommand}"
+                              CommandParameter="{Binding}"
+                              ToolTip.Tip="Supprimer cette colonne personnalisée"
+                              Margin="6,0,0,0" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Tasks}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Classes="taskCard"
+                                  Margin="0,0,0,8"
+                                  Cursor="Hand"
+                                  DragDrop.AllowDrop="True"
+                                  Loaded="TaskCard_Loaded">
+                            <StackPanel Spacing="8">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Title}"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap" />
+                                <Button Grid.Column="1"
+                                        Content="✎"
+                                        Classes="small ghost"
+                                        Command="{Binding #TasksRoot.DataContext.SelectTaskCommand}"
+                                        CommandParameter="{Binding}"
+                                        Margin="6,0,0,0" />
+                              </Grid>
+
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border IsVisible="{Binding !IsCompleted}"
+                                        Background="{Binding Priority, Converter={x:Static conv:PriorityBackgroundConverter.Instance}}"
+                                        CornerRadius="6"
+                                        Padding="7,2">
+                                  <TextBlock Text="{Binding PriorityLabel}"
+                                             FontSize="11"
+                                             FontWeight="SemiBold"
+                                             Foreground="{Binding Priority, Converter={x:Static conv:PriorityForegroundConverter.Instance}}" />
+                                </Border>
+                                <Border IsVisible="{Binding IsCompleted}"
+                                        Background="{StaticResource AccentVertClair}"
+                                        CornerRadius="6"
+                                        Padding="7,2">
+                                  <TextBlock Text="Terminé ✓"
+                                             FontSize="11"
+                                             FontWeight="SemiBold"
+                                             Foreground="#047857" />
+                                </Border>
+                                <TextBlock Text="{Binding DueDateText, StringFormat='⏱ {0}'}"
+                                           Classes="muted"
+                                           FontSize="11"
+                                           VerticalAlignment="Center" />
+                                <Border IsVisible="{Binding HasLinkedGoal}"
+                                        Background="{StaticResource AccentBleuClair}"
+                                        CornerRadius="6"
+                                        Padding="7,2">
+                                  <TextBlock Text="{Binding LinkedGoalName}"
+                                             FontSize="10"
+                                             Foreground="{StaticResource AccentBleu}"
+                                             FontWeight="SemiBold" />
+                                </Border>
+                              </StackPanel>
+
+                              <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                <Button Content="←"
+                                        Classes="small ghost"
+                                        Command="{Binding #TasksRoot.DataContext.MoveLeftCommand}"
+                                        CommandParameter="{Binding}"
+                                        Margin="0,0,4,0" />
+                                <Button Grid.Column="1"
+                                        Content="→"
+                                        Classes="small ghost"
+                                        Command="{Binding #TasksRoot.DataContext.MoveRightCommand}"
+                                        CommandParameter="{Binding}" />
+                                <Button Grid.Column="3"
+                                        Content="Supprimer"
+                                        Classes="small danger"
+                                        Command="{Binding #TasksRoot.DataContext.DeleteTaskCommand}"
+                                        CommandParameter="{Binding}" />
+                              </Grid>
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Déposez une tâche ici"
+                               Classes="muted"
+                               FontSize="11"
+                               HorizontalAlignment="Center"
+                               IsVisible="{Binding !Tasks.Count}"
+                               Margin="0,16" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Custom Column Delete Confirmation Modal -->
+    <Border IsVisible="{Binding IsDeleteColumnConfirmVisible}"
+            Background="#800F172A">
+      <Border Classes="card"
+              Width="440"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Padding="24">
+        <StackPanel Spacing="16">
+          <TextBlock Text="Supprimer la colonne ?" Classes="h2" />
+          <TextBlock Text="{Binding DeleteColumnConfirmMessage}"
+                     Classes="muted"
+                     TextWrapping="Wrap"
+                     LineHeight="20" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+            <Button Content="Annuler"
+                    Classes="ghost"
+                    Command="{Binding CancelDeleteColumnCommand}" />
+            <Button Content="Confirmer la suppression"
+                    Classes="danger"
+                    Command="{Binding ConfirmDeleteColumnCommand}" />
+          </StackPanel>
+        </StackPanel>
       </Border>
-
-      <Grid ColumnDefinitions="*,*,*">
-        <Border Grid.Column="0" Classes="columnCard" Margin="0,0,12,0">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Border Width="9" Height="9" CornerRadius="5"
-                      Background="{StaticResource AccentBleu}"
-                      VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="À faire" Classes="h3" Margin="8,0,0,0" />
-              <TextBlock Grid.Column="2" Text="0" Classes="muted" />
-            </Grid>
-            <Border Background="{StaticResource FondCarte}"
-                    BorderBrush="{StaticResource Bordure}"
-                    BorderThickness="1"
-                    CornerRadius="9"
-                    MinHeight="360">
-              <TextBlock Text="Glissez une tâche ici"
-                         Classes="emptyState"
-                         TextWrapping="Wrap" />
-            </Border>
-          </StackPanel>
-        </Border>
-
-        <Border Grid.Column="1" Classes="columnCard" Margin="0,0,12,0">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Border Width="9" Height="9" CornerRadius="5"
-                      Background="{StaticResource AccentAmbre}"
-                      VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="En cours" Classes="h3" Margin="8,0,0,0" />
-              <TextBlock Grid.Column="2" Text="0" Classes="muted" />
-            </Grid>
-            <Border Background="{StaticResource FondCarte}"
-                    BorderBrush="{StaticResource Bordure}"
-                    BorderThickness="1"
-                    CornerRadius="9"
-                    MinHeight="360">
-              <TextBlock Text="Glissez une tâche ici"
-                         Classes="emptyState"
-                         TextWrapping="Wrap" />
-            </Border>
-          </StackPanel>
-        </Border>
-
-        <Border Grid.Column="2" Classes="columnCard">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Border Width="9" Height="9" CornerRadius="5"
-                      Background="{StaticResource AccentVert}"
-                      VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="Terminée" Classes="h3" Margin="8,0,0,0" />
-              <TextBlock Grid.Column="2" Text="0" Classes="muted" />
-            </Grid>
-            <Border Background="{StaticResource FondCarte}"
-                    BorderBrush="{StaticResource Bordure}"
-                    BorderThickness="1"
-                    CornerRadius="9"
-                    MinHeight="360">
-              <TextBlock Text="Glissez une tâche ici"
-                         Classes="emptyState"
-                         TextWrapping="Wrap" />
-            </Border>
-          </StackPanel>
-        </Border>
-      </Grid>
-    </StackPanel>
-  </ScrollViewer>
+    </Border>
+  </Grid>
 </UserControl>
