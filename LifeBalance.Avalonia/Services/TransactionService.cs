@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LifeBalance.Avalonia.Data;
 using LifeBalance.Avalonia.Models;
-using System.Data.SqlClient;
+using LifeBalance.Avalonia.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace LifeBalance.Avalonia.Services
 {
@@ -34,11 +36,11 @@ namespace LifeBalance.Avalonia.Services
 
     public sealed class TransactionService : ITransactionService
     {
-        private readonly ISqlConnectionFactory _connectionFactory;
+        private readonly ILifeBalanceDbContextFactory _dbFactory;
 
-        public TransactionService(ISqlConnectionFactory connectionFactory)
+        public TransactionService(ILifeBalanceDbContextFactory dbFactory)
         {
-            _connectionFactory = connectionFactory;
+            _dbFactory = dbFactory;
         }
 
         public async Task<List<FinancialTransactionModel>> GetTransactionsAsync(
@@ -49,51 +51,42 @@ namespace LifeBalance.Avalonia.Services
             DateTime? monthFilter = null,
             CancellationToken ct = default)
         {
-            var list = new List<FinancialTransactionModel>();
             DateTime? monthStart = monthFilter.HasValue
                 ? new DateTime(monthFilter.Value.Year, monthFilter.Value.Month, 1)
                 : null;
             DateTime? monthEnd = monthStart?.AddMonths(1).AddDays(-1);
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                SELECT tr.Id, tr.CompteFinancierId, cf.Nom, tr.CategorieId, cat.Nom,
-                       tr.Type, tr.Montant, tr.Description, tr.DateTransaction, tr.DateCreation
-                FROM dbo.TransactionsFinancieres tr
-                INNER JOIN dbo.ComptesFinanciers cf ON tr.CompteFinancierId = cf.Id
-                INNER JOIN dbo.Categories cat ON tr.CategorieId = cat.Id
-                WHERE cf.UtilisateurId = @uid
-                  AND (@accId IS NULL OR tr.CompteFinancierId = @accId)
-                  AND (@catId IS NULL OR tr.CategorieId = @catId)
-                  AND (@type IS NULL OR tr.Type = @type)
-                  AND (@mStart IS NULL OR (tr.DateTransaction >= @mStart AND tr.DateTransaction <= @mEnd))
-                ORDER BY tr.DateTransaction DESC, tr.DateCreation DESC;", conn);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.Parameters.AddWithValue("@accId", (object)accountFilter ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@catId", (object)categoryFilter ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@type", (object)typeFilter ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@mStart", (object)monthStart ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@mEnd", (object)monthEnd ?? DBNull.Value);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
-            {
-                list.Add(new FinancialTransactionModel
+            var query = db.TransactionsFinancieres.AsNoTracking()
+                .Where(tr => tr.CompteFinancier.UtilisateurId == userId);
+
+            if (accountFilter.HasValue)
+                query = query.Where(tr => tr.CompteFinancierId == accountFilter.Value);
+            if (categoryFilter.HasValue)
+                query = query.Where(tr => tr.CategorieId == categoryFilter.Value);
+            if (typeFilter.HasValue)
+                query = query.Where(tr => tr.Type == typeFilter.Value);
+            if (monthStart.HasValue && monthEnd.HasValue)
+                query = query.Where(tr => tr.DateTransaction >= monthStart.Value && tr.DateTransaction <= monthEnd.Value);
+
+            return await query
+                .OrderByDescending(tr => tr.DateTransaction)
+                .ThenByDescending(tr => tr.DateCreation)
+                .Select(tr => new FinancialTransactionModel
                 {
-                    Id = reader.GetGuid(0),
-                    AccountId = reader.GetGuid(1),
-                    AccountName = reader.GetString(2),
-                    CategoryId = reader.GetGuid(3),
-                    CategoryName = reader.GetString(4),
-                    TypeValue = reader.GetInt32(5),
-                    Amount = reader.GetDecimal(6),
-                    Description = reader.GetString(7),
-                    TransactionDate = reader.GetDateTime(8),
-                    CreatedAt = reader.GetDateTimeOffset(9)
-                });
-            }
-
-            return list;
+                    Id = tr.Id,
+                    AccountId = tr.CompteFinancierId,
+                    AccountName = tr.CompteFinancier.Nom,
+                    CategoryId = tr.CategorieId,
+                    CategoryName = tr.Categorie.Nom,
+                    TypeValue = tr.Type,
+                    Amount = tr.Montant,
+                    Description = tr.Description,
+                    TransactionDate = tr.DateTransaction,
+                    CreatedAt = tr.DateCreation
+                })
+                .ToListAsync(ct);
         }
 
         public async Task<(bool Success, string Message)> AddTransactionAsync(
@@ -112,48 +105,32 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(description))
                 return (false, "Veuillez saisir une description.");
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            // Verify account ownership and non-archived
-            await using (var accCmd = new SqlCommand(@"
-                SELECT COUNT(1) FROM dbo.ComptesFinanciers
-                WHERE Id = @aid AND UtilisateurId = @uid AND EstArchive = 0;", conn))
-            {
-                accCmd.Parameters.AddWithValue("@aid", accountId);
-                accCmd.Parameters.AddWithValue("@uid", userId);
-                if (Convert.ToInt32(await accCmd.ExecuteScalarAsync(ct)) == 0)
-                    return (false, "Compte financier invalide ou archivé.");
-            }
+            bool accountValid = await db.ComptesFinanciers.AnyAsync(
+                c => c.Id == accountId && c.UtilisateurId == userId && !c.EstArchive, ct);
+            if (!accountValid)
+                return (false, "Compte financier invalide ou archivé.");
 
-            // Verify category ownership and type match
-            await using (var catCmd = new SqlCommand(@"
-                SELECT TypeCategorie FROM dbo.Categories
-                WHERE Id = @cid AND UtilisateurId = @uid;", conn))
-            {
-                catCmd.Parameters.AddWithValue("@cid", categoryId);
-                catCmd.Parameters.AddWithValue("@uid", userId);
-                object result = await catCmd.ExecuteScalarAsync(ct);
-                if (result == null)
-                    return (false, "Catégorie introuvable.");
-                if (Convert.ToInt32(result) != type)
-                    return (false, "Le type de la transaction ne correspond pas au type de la catégorie.");
-            }
+            var category = await db.Categories.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == categoryId && c.UtilisateurId == userId, ct);
+            if (category == null)
+                return (false, "Catégorie introuvable.");
+            if (category.TypeCategorie != type)
+                return (false, "Le type de la transaction ne correspond pas au type de la catégorie.");
 
-            await using (var insertCmd = new SqlCommand(@"
-                INSERT INTO dbo.TransactionsFinancieres
-                (Id, CompteFinancierId, CategorieId, Type, Montant, Description, DateTransaction, DateCreation)
-                VALUES (@id, @aid, @cid, @type, @montant, @desc, @date, @created);", conn))
+            db.TransactionsFinancieres.Add(new TransactionFinanciereEntity
             {
-                insertCmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-                insertCmd.Parameters.AddWithValue("@aid", accountId);
-                insertCmd.Parameters.AddWithValue("@cid", categoryId);
-                insertCmd.Parameters.AddWithValue("@type", type);
-                insertCmd.Parameters.AddWithValue("@montant", amount);
-                insertCmd.Parameters.AddWithValue("@desc", description.Trim());
-                insertCmd.Parameters.AddWithValue("@date", (transactionDate ?? DateTime.Today).Date);
-                insertCmd.Parameters.AddWithValue("@created", DateTimeOffset.Now);
-                await insertCmd.ExecuteNonQueryAsync(ct);
-            }
+                Id = Guid.NewGuid(),
+                CompteFinancierId = accountId,
+                CategorieId = categoryId,
+                Type = type,
+                Montant = amount,
+                Description = description.Trim(),
+                DateTransaction = (transactionDate ?? DateTime.Today).Date,
+                DateCreation = DateTimeOffset.Now
+            });
+            await db.SaveChangesAsync(ct);
 
             return (true, "Transaction enregistrée.");
         }
@@ -163,32 +140,27 @@ namespace LifeBalance.Avalonia.Services
             if (amount <= 0 || string.IsNullOrWhiteSpace(description))
                 return;
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                UPDATE tr
-                SET tr.Montant = @montant,
-                    tr.Description = @desc
-                FROM dbo.TransactionsFinancieres tr
-                INNER JOIN dbo.ComptesFinanciers cf ON tr.CompteFinancierId = cf.Id
-                WHERE tr.Id = @id AND cf.UtilisateurId = @uid;", conn);
-            cmd.Parameters.AddWithValue("@id", transactionId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.Parameters.AddWithValue("@montant", amount);
-            cmd.Parameters.AddWithValue("@desc", description.Trim());
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var tx = await db.TransactionsFinancieres
+                .FirstOrDefaultAsync(t => t.Id == transactionId && t.CompteFinancier.UtilisateurId == userId, ct);
+            if (tx == null)
+                return;
+
+            tx.Montant = amount;
+            tx.Description = description.Trim();
+            await db.SaveChangesAsync(ct);
         }
 
         public async Task DeleteTransactionAsync(Guid userId, Guid transactionId, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                DELETE tr
-                FROM dbo.TransactionsFinancieres tr
-                INNER JOIN dbo.ComptesFinanciers cf ON tr.CompteFinancierId = cf.Id
-                WHERE tr.Id = @id AND cf.UtilisateurId = @uid;", conn);
-            cmd.Parameters.AddWithValue("@id", transactionId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var tx = await db.TransactionsFinancieres
+                .FirstOrDefaultAsync(t => t.Id == transactionId && t.CompteFinancier.UtilisateurId == userId, ct);
+            if (tx == null)
+                return;
+
+            db.TransactionsFinancieres.Remove(tx);
+            await db.SaveChangesAsync(ct);
         }
     }
 }

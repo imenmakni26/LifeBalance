@@ -1,9 +1,10 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LifeBalance.Avalonia.Data;
 using LifeBalance.Avalonia.Models;
-using System.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace LifeBalance.Avalonia.Services
 {
@@ -14,11 +15,11 @@ namespace LifeBalance.Avalonia.Services
 
     public sealed class DashboardService : IDashboardService
     {
-        private readonly ISqlConnectionFactory _connectionFactory;
+        private readonly ILifeBalanceDbContextFactory _dbFactory;
 
-        public DashboardService(ISqlConnectionFactory connectionFactory)
+        public DashboardService(ILifeBalanceDbContextFactory dbFactory)
         {
-            _connectionFactory = connectionFactory;
+            _dbFactory = dbFactory;
         }
 
         public async Task<DashboardSummaryModel> GetSummaryAsync(Guid userId, CancellationToken ct = default)
@@ -27,253 +28,165 @@ namespace LifeBalance.Avalonia.Services
             DateTime monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             DateTime monthEnd = monthStart.AddMonths(1).AddDays(-1);
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            // 1. Active tasks count
-            await using (var cmd = new SqlCommand(@"
-                SELECT COUNT(1)
-                FROM dbo.Taches t
-                INNER JOIN dbo.ColonnesTaches c ON t.ColonneId = c.Id
-                INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                WHERE tb.UtilisateurId = @uid AND t.DateCompletion IS NULL;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                summary.ActiveTasksCount = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
-            }
+            summary.ActiveTasksCount = await db.Taches.AsNoTracking()
+                .CountAsync(t => t.ColonneTaches.TableauTaches.UtilisateurId == userId && t.DateCompletion == null, ct);
 
-            // 2. Active habits count
-            await using (var cmd = new SqlCommand(@"
-                SELECT COUNT(1)
-                FROM dbo.Habitudes
-                WHERE UtilisateurId = @uid AND EstActive = 1;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                summary.ActiveHabitsCount = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
-            }
+            summary.ActiveHabitsCount = await db.Habitudes.AsNoTracking()
+                .CountAsync(h => h.UtilisateurId == userId && h.EstActive, ct);
 
-            // 3. Active accounts & total balance (InitialBalance + Income - Expense)
-            await using (var cmd = new SqlCommand(@"
-                SELECT
-                    COUNT(DISTINCT cf.Id),
-                    COALESCE(SUM(cf.SoldeInitial), 0)
-                    + COALESCE((
-                        SELECT SUM(CASE WHEN tr.Type = 0 THEN tr.Montant ELSE -tr.Montant END)
-                        FROM dbo.TransactionsFinancieres tr
-                        INNER JOIN dbo.ComptesFinanciers cf2 ON tr.CompteFinancierId = cf2.Id
-                        WHERE cf2.UtilisateurId = @uid AND cf2.EstArchive = 0
-                    ), 0)
-                FROM dbo.ComptesFinanciers cf
-                WHERE cf.UtilisateurId = @uid AND cf.EstArchive = 0;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                if (await reader.ReadAsync(ct))
+            var activeAccounts = await db.ComptesFinanciers.AsNoTracking()
+                .Where(c => c.UtilisateurId == userId && !c.EstArchive)
+                .Select(c => new
                 {
-                    summary.ActiveAccountsCount = reader.GetInt32(0);
-                    summary.TotalBalance = reader.GetDecimal(1);
+                    c.SoldeInitial,
+                    NetTransactions = c.TransactionsFinancieres
+                        .Select(tr => tr.Type == 0 ? tr.Montant : -tr.Montant)
+                        .Sum()
+                })
+                .ToListAsync(ct);
+
+            summary.ActiveAccountsCount = activeAccounts.Count;
+            summary.TotalBalance = activeAccounts.Sum(a => a.SoldeInitial + a.NetTransactions);
+
+            var monthlyStats = await db.TransactionsFinancieres.AsNoTracking()
+                .Where(tr => tr.CompteFinancier.UtilisateurId == userId &&
+                             tr.DateTransaction >= monthStart &&
+                             tr.DateTransaction <= monthEnd)
+                .GroupBy(tr => tr.Type)
+                .Select(g => new { Type = g.Key, Count = g.Count(), Total = g.Sum(x => x.Montant) })
+                .ToListAsync(ct);
+
+            foreach (var stat in monthlyStats)
+            {
+                if (stat.Type == 0)
+                {
+                    summary.MonthlyIncomeCount = stat.Count;
+                    summary.MonthlyIncome = stat.Total;
+                }
+                else
+                {
+                    summary.MonthlyExpenseCount = stat.Count;
+                    summary.MonthlyExpense = stat.Total;
                 }
             }
 
-            // 4. Monthly income & expenses
-            await using (var cmd = new SqlCommand(@"
-                SELECT
-                    tr.Type,
-                    COUNT(1),
-                    COALESCE(SUM(tr.Montant), 0)
-                FROM dbo.TransactionsFinancieres tr
-                INNER JOIN dbo.ComptesFinanciers cf ON tr.CompteFinancierId = cf.Id
-                WHERE cf.UtilisateurId = @uid
-                  AND tr.DateTransaction >= @start AND tr.DateTransaction <= @end
-                GROUP BY tr.Type;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                cmd.Parameters.AddWithValue("@start", monthStart);
-                cmd.Parameters.AddWithValue("@end", monthEnd);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
-                {
-                    int type = reader.GetInt32(0);
-                    int count = reader.GetInt32(1);
-                    decimal total = reader.GetDecimal(2);
-                    if (type == 0)
-                    {
-                        summary.MonthlyIncomeCount = count;
-                        summary.MonthlyIncome = total;
-                    }
-                    else
-                    {
-                        summary.MonthlyExpenseCount = count;
-                        summary.MonthlyExpense = total;
-                    }
-                }
-            }
+            summary.ActiveSavingsGoalsCount = await db.ObjectifsEpargne.AsNoTracking()
+                .CountAsync(o => o.UtilisateurId == userId && o.Statut == 0, ct);
 
-            // 5. Cumulative savings & active savings goals count
-            await using (var cmd = new SqlCommand(@"
-                SELECT
-                    (SELECT COUNT(1) FROM dbo.ObjectifsEpargne WHERE UtilisateurId = @uid AND Statut = 0),
-                    COALESCE((
-                        SELECT SUM(ce.Montant)
-                        FROM dbo.ContributionsEpargne ce
-                        INNER JOIN dbo.ObjectifsEpargne oe ON ce.ObjectifEpargneId = oe.Id
-                        WHERE oe.UtilisateurId = @uid
-                    ), 0);", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                if (await reader.ReadAsync(ct))
-                {
-                    summary.ActiveSavingsGoalsCount = reader.GetInt32(0);
-                    summary.TotalSavings = reader.GetDecimal(1);
-                }
-            }
+            summary.TotalSavings = await db.ContributionsEpargne.AsNoTracking()
+                .Where(ce => ce.ObjectifEpargne.UtilisateurId == userId)
+                .Select(ce => (decimal?)ce.Montant)
+                .SumAsync(ct) ?? 0m;
 
-            // 6. Current budgets (with consumed computed from FinancialTransactions)
-            await using (var cmd = new SqlCommand(@"
-                SELECT b.Id, b.CategorieId, COALESCE(cat.Nom, 'Global'), b.MontantLimite, b.DateDebut, b.DateFin,
-                       COALESCE((
-                           SELECT SUM(tr.Montant)
-                           FROM dbo.TransactionsFinancieres tr
-                           INNER JOIN dbo.ComptesFinanciers cf ON tr.CompteFinancierId = cf.Id
-                           WHERE cf.UtilisateurId = @uid
-                             AND tr.Type = 1
-                             AND tr.DateTransaction >= b.DateDebut
-                             AND tr.DateTransaction <= b.DateFin
-                             AND (b.CategorieId IS NULL OR tr.CategorieId = b.CategorieId)
-                       ), 0) AS Consomme
-                FROM dbo.Budgets b
-                LEFT JOIN dbo.Categories cat ON b.CategorieId = cat.Id
-                WHERE b.UtilisateurId = @uid
-                ORDER BY b.DateDebut DESC;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
+            var budgets = await db.Budgets.AsNoTracking()
+                .Where(b => b.UtilisateurId == userId)
+                .OrderByDescending(b => b.DateDebut)
+                .Select(b => new
                 {
-                    summary.CurrentBudgets.Add(new BudgetModel
-                    {
-                        Id = reader.GetGuid(0),
-                        CategoryId = reader.IsDBNull(1) ? null : reader.GetGuid(1),
-                        CategoryName = reader.GetString(2),
-                        AmountLimit = reader.GetDecimal(3),
-                        StartDate = reader.GetDateTime(4),
-                        EndDate = reader.GetDateTime(5),
-                        Consumed = reader.GetDecimal(6)
-                    });
-                }
-                summary.ActiveBudgetsCount = summary.CurrentBudgets.Count;
-            }
+                    b.Id,
+                    b.CategorieId,
+                    CategoryName = b.Categorie != null ? b.Categorie.Nom : "Global",
+                    b.MontantLimite,
+                    b.DateDebut,
+                    b.DateFin
+                })
+                .ToListAsync(ct);
 
-            // 7. Savings goals
-            await using (var cmd = new SqlCommand(@"
-                SELECT oe.Id, oe.Nom, oe.Description, oe.MontantCible, oe.DateLimite, oe.DateCreation, oe.Statut,
-                       COALESCE(SUM(ce.Montant), 0) AS Cumul
-                FROM dbo.ObjectifsEpargne oe
-                LEFT JOIN dbo.ContributionsEpargne ce ON ce.ObjectifEpargneId = oe.Id
-                WHERE oe.UtilisateurId = @uid
-                GROUP BY oe.Id, oe.Nom, oe.Description, oe.MontantCible, oe.DateLimite, oe.DateCreation, oe.Statut
-                ORDER BY oe.DateCreation DESC;", conn))
+            foreach (var b in budgets)
             {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
-                {
-                    summary.SavingsGoals.Add(new SavingsGoalModel
-                    {
-                        Id = reader.GetGuid(0),
-                        Name = reader.GetString(1),
-                        Description = reader.IsDBNull(2) ? null : reader.GetString(2),
-                        TargetAmount = reader.GetDecimal(3),
-                        Deadline = reader.IsDBNull(4) ? null : reader.GetDateTime(4),
-                        CreatedAt = reader.GetDateTimeOffset(5),
-                        Status = reader.GetInt32(6),
-                        AccumulatedAmount = reader.GetDecimal(7)
-                    });
-                }
-            }
+                decimal consumed = await db.TransactionsFinancieres.AsNoTracking()
+                    .Where(tr => tr.CompteFinancier.UtilisateurId == userId &&
+                                 tr.Type == 1 &&
+                                 tr.DateTransaction >= b.DateDebut &&
+                                 tr.DateTransaction <= b.DateFin &&
+                                 (!b.CategorieId.HasValue || tr.CategorieId == b.CategorieId.Value))
+                    .Select(tr => (decimal?)tr.Montant)
+                    .SumAsync(ct) ?? 0m;
 
-            // 8. Recent tasks (top 10)
-            await using (var cmd = new SqlCommand(@"
-                SELECT TOP 10 t.Id, t.ColonneId, c.Nom, t.Titre, t.Priorite, t.DateEcheance, t.DateCreation, t.DateCompletion
-                FROM dbo.Taches t
-                INNER JOIN dbo.ColonnesTaches c ON t.ColonneId = c.Id
-                INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                WHERE tb.UtilisateurId = @uid
-                ORDER BY t.DateCreation DESC;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
+                summary.CurrentBudgets.Add(new BudgetModel
                 {
-                    summary.RecentTasks.Add(new TaskItemModel
-                    {
-                        Id = reader.GetGuid(0),
-                        ColumnId = reader.GetGuid(1),
-                        ColumnName = reader.GetString(2),
-                        Title = reader.GetString(3),
-                        Priority = reader.GetInt32(4),
-                        DueDate = reader.IsDBNull(5) ? null : reader.GetDateTime(5),
-                        CreatedAt = reader.GetDateTimeOffset(6),
-                        CompletedAt = reader.IsDBNull(7) ? null : reader.GetDateTimeOffset(7)
-                    });
-                }
+                    Id = b.Id,
+                    CategoryId = b.CategorieId,
+                    CategoryName = b.CategoryName,
+                    AmountLimit = b.MontantLimite,
+                    StartDate = b.DateDebut,
+                    EndDate = b.DateFin,
+                    Consumed = consumed
+                });
             }
+            summary.ActiveBudgetsCount = summary.CurrentBudgets.Count;
 
-            // 9. Recent transactions (top 5)
-            await using (var cmd = new SqlCommand(@"
-                SELECT TOP 5 tr.Id, tr.CompteFinancierId, cf.Nom, tr.CategorieId, cat.Nom,
-                       tr.Type, tr.Montant, tr.Description, tr.DateTransaction, tr.DateCreation
-                FROM dbo.TransactionsFinancieres tr
-                INNER JOIN dbo.ComptesFinanciers cf ON tr.CompteFinancierId = cf.Id
-                INNER JOIN dbo.Categories cat ON tr.CategorieId = cat.Id
-                WHERE cf.UtilisateurId = @uid
-                ORDER BY tr.DateTransaction DESC, tr.DateCreation DESC;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
+            summary.SavingsGoals = await db.ObjectifsEpargne.AsNoTracking()
+                .Where(o => o.UtilisateurId == userId)
+                .OrderByDescending(o => o.DateCreation)
+                .Select(o => new SavingsGoalModel
                 {
-                    summary.RecentTransactions.Add(new FinancialTransactionModel
-                    {
-                        Id = reader.GetGuid(0),
-                        AccountId = reader.GetGuid(1),
-                        AccountName = reader.GetString(2),
-                        CategoryId = reader.GetGuid(3),
-                        CategoryName = reader.GetString(4),
-                        TypeValue = reader.GetInt32(5),
-                        Amount = reader.GetDecimal(6),
-                        Description = reader.GetString(7),
-                        TransactionDate = reader.GetDateTime(8),
-                        CreatedAt = reader.GetDateTimeOffset(9)
-                    });
-                }
-            }
+                    Id = o.Id,
+                    Name = o.Nom,
+                    Description = o.Description,
+                    TargetAmount = o.MontantCible,
+                    Deadline = o.DateLimite,
+                    CreatedAt = o.DateCreation,
+                    Status = o.Statut,
+                    AccumulatedAmount = o.ContributionsEpargne.Select(ce => (decimal?)ce.Montant).Sum() ?? 0m
+                })
+                .ToListAsync(ct);
 
-            // 10. Upcoming planned payments (top 4)
-            await using (var cmd = new SqlCommand(@"
-                SELECT TOP 4 pp.Id, pp.CategorieId, cat.Nom, pp.Nom, pp.Montant, pp.DateEcheance, pp.Statut, pp.TransactionId
-                FROM dbo.PaiementsPlanifies pp
-                INNER JOIN dbo.Categories cat ON pp.CategorieId = cat.Id
-                WHERE pp.UtilisateurId = @uid AND pp.Statut = 0
-                ORDER BY pp.DateEcheance ASC;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
+            summary.RecentTasks = await db.Taches.AsNoTracking()
+                .Where(t => t.ColonneTaches.TableauTaches.UtilisateurId == userId)
+                .OrderByDescending(t => t.DateCreation)
+                .Take(10)
+                .Select(t => new TaskItemModel
                 {
-                    summary.UpcomingPayments.Add(new PlannedPaymentModel
-                    {
-                        Id = reader.GetGuid(0),
-                        CategoryId = reader.GetGuid(1),
-                        CategoryName = reader.GetString(2),
-                        Name = reader.GetString(3),
-                        Amount = reader.GetDecimal(4),
-                        DueDate = reader.GetDateTime(5),
-                        Status = reader.GetInt32(6),
-                        TransactionId = reader.IsDBNull(7) ? null : reader.GetGuid(7)
-                    });
-                }
-            }
+                    Id = t.Id,
+                    ColumnId = t.ColonneId,
+                    ColumnName = t.ColonneTaches.Nom,
+                    Title = t.Titre,
+                    Priority = t.Priorite,
+                    DueDate = t.DateEcheance,
+                    CreatedAt = t.DateCreation,
+                    CompletedAt = t.DateCompletion
+                })
+                .ToListAsync(ct);
+
+            summary.RecentTransactions = await db.TransactionsFinancieres.AsNoTracking()
+                .Where(tr => tr.CompteFinancier.UtilisateurId == userId)
+                .OrderByDescending(tr => tr.DateTransaction)
+                .ThenByDescending(tr => tr.DateCreation)
+                .Take(5)
+                .Select(tr => new FinancialTransactionModel
+                {
+                    Id = tr.Id,
+                    AccountId = tr.CompteFinancierId,
+                    AccountName = tr.CompteFinancier.Nom,
+                    CategoryId = tr.CategorieId,
+                    CategoryName = tr.Categorie.Nom,
+                    TypeValue = tr.Type,
+                    Amount = tr.Montant,
+                    Description = tr.Description,
+                    TransactionDate = tr.DateTransaction,
+                    CreatedAt = tr.DateCreation
+                })
+                .ToListAsync(ct);
+
+            summary.UpcomingPayments = await db.PaiementsPlanifies.AsNoTracking()
+                .Where(pp => pp.UtilisateurId == userId && pp.Statut == 0)
+                .OrderBy(pp => pp.DateEcheance)
+                .Take(4)
+                .Select(pp => new PlannedPaymentModel
+                {
+                    Id = pp.Id,
+                    CategoryId = pp.CategorieId,
+                    CategoryName = pp.Categorie.Nom,
+                    Name = pp.Nom,
+                    Amount = pp.Montant,
+                    DueDate = pp.DateEcheance,
+                    Status = pp.Statut,
+                    TransactionId = pp.TransactionId
+                })
+                .ToListAsync(ct);
 
             return summary;
         }

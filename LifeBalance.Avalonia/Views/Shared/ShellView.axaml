@@ -27,7 +27,7 @@
           <TextBlock Text="LifeBalance"
                      FontSize="18"
                      FontWeight="Bold"
-                     Foreground="White"
+                     Foreground="{StaticResource NavyBrush}"
                      VerticalAlignment="Center" />
         </StackPanel>
 
@@ -130,20 +130,19 @@
               <StackPanel VerticalAlignment="Center" Spacing="1">
                 <TextBlock x:Name="UserNameText"
                            Text="Utilisateur"
-                           Foreground="White"
+                           Foreground="{StaticResource TextePrincipal}"
                            FontWeight="SemiBold"
                            FontSize="12" />
                 <TextBlock x:Name="UserEmailText"
                            Text=""
-                           Foreground="#94A3B8"
+                           Foreground="{StaticResource TexteSecondaire}"
                            FontSize="10" />
               </StackPanel>
             </StackPanel>
           </Border>
           <Button x:Name="LogoutButton"
                   Content="Déconnexion"
-                  Background="#1E293B"
-                  Foreground="#FCA5A5"
+                  Classes="danger"
                   HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center"
                   Click="LogoutButton_Click" />

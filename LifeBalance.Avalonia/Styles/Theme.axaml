@@ -1,22 +1,23 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
-    <SolidColorBrush x:Key="FondPrincipal" Color="#F4F7FB" />
+    <SolidColorBrush x:Key="FondPrincipal" Color="#F5F7FB" />
     <SolidColorBrush x:Key="FondCarte" Color="#FFFFFF" />
     <SolidColorBrush x:Key="FondSurvol" Color="#EFF6FF" />
     <SolidColorBrush x:Key="FondColonne" Color="#F8FAFC" />
     <SolidColorBrush x:Key="Bordure" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="BordureFocus" Color="#3B82F6" />
+    <SolidColorBrush x:Key="BordureFocus" Color="#2563EB" />
 
-    <!-- Dark Sidebar Palette (matches design reference) -->
-    <SolidColorBrush x:Key="SidebarBg" Color="#0F172A" />
-    <SolidColorBrush x:Key="SidebarSurface" Color="#1E293B" />
-    <SolidColorBrush x:Key="SidebarBorder" Color="#1E293B" />
-    <SolidColorBrush x:Key="SidebarText" Color="#CBD5E1" />
-    <SolidColorBrush x:Key="SidebarMuted" Color="#64748B" />
+    <!-- Reference AppStyles Palette (Navy #14264D + Royal Blue #2563EB + Teal #14B8A6) -->
+    <SolidColorBrush x:Key="NavyBrush" Color="#14264D" />
+    <SolidColorBrush x:Key="SidebarBg" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SidebarSurface" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="SidebarBorder" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="SidebarText" Color="#475569" />
+    <SolidColorBrush x:Key="SidebarMuted" Color="#7B879B" />
 
-    <SolidColorBrush x:Key="TextePrincipal" Color="#0F172A" />
-    <SolidColorBrush x:Key="TexteSecondaire" Color="#64748B" />
+    <SolidColorBrush x:Key="TextePrincipal" Color="#17243B" />
+    <SolidColorBrush x:Key="TexteSecondaire" Color="#7B879B" />
     <SolidColorBrush x:Key="AccentBleu" Color="#2563EB" />
     <SolidColorBrush x:Key="AccentBleuClair" Color="#DBEAFE" />
     <SolidColorBrush x:Key="AccentTeal" Color="#14B8A6" />
@@ -116,6 +117,8 @@
 
   <Style Selector="Border.sidebar">
     <Setter Property="Background" Value="{StaticResource SidebarBg}" />
+    <Setter Property="BorderBrush" Value="{StaticResource SidebarBorder}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
   </Style>
 
   <Style Selector="Border.columnCard">
@@ -268,12 +271,12 @@
 
   <Style Selector="Button.nav:pointerover">
     <Setter Property="Background" Value="{StaticResource SidebarSurface}" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{StaticResource TextePrincipal}" />
   </Style>
 
   <Style Selector="Button.nav.active">
-    <Setter Property="Background" Value="{StaticResource AccentBleu}" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Background" Value="{StaticResource AccentBleuClair}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBleu}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 

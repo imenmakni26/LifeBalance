@@ -5,7 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using LifeBalance.Avalonia.Data;
 using LifeBalance.Avalonia.Models;
-using System.Data.SqlClient;
+using LifeBalance.Avalonia.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace LifeBalance.Avalonia.Services
 {
@@ -29,18 +30,18 @@ namespace LifeBalance.Avalonia.Services
     }
 
     /// <summary>
-    /// Preserves the WinForms authentication rules: SHA-256 salted hashing and 5-attempt 15-minute lockout.
+    /// Handles authentication via Entity Framework Core, preserving SHA-256 salted hashing and 5-attempt lockout.
     /// </summary>
     public sealed class AuthService : IAuthService
     {
         private const int MaxFailedAttempts = 5;
         private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
-        private readonly ISqlConnectionFactory _connectionFactory;
+        private readonly ILifeBalanceDbContextFactory _dbFactory;
 
-        public AuthService(ISqlConnectionFactory connectionFactory)
+        public AuthService(ILifeBalanceDbContextFactory dbFactory)
         {
-            _connectionFactory = connectionFactory;
+            _dbFactory = dbFactory;
         }
 
         public async Task<AuthResult> LoginAsync(string identifier, string password, CancellationToken ct = default)
@@ -51,78 +52,38 @@ namespace LifeBalance.Avalonia.Services
 
             string normalized = trimmed.ToUpperInvariant();
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                SELECT Id, NomUtilisateur, Email, HashMotDePasse, JetonsSecurite,
-                       VerrouillageActif, FinVerrouillage, NombreEchecsAcces
-                FROM dbo.Utilisateurs
-                WHERE NomUtilisateurNormalise = @norm OR EmailNormalise = @norm;", conn);
-            cmd.Parameters.AddWithValue("@norm", normalized);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var user = await db.Utilisateurs.FirstOrDefaultAsync(
+                u => u.NomUtilisateurNormalise == normalized || u.EmailNormalise == normalized, ct);
 
-            Guid userId = Guid.Empty;
-            string userName = null;
-            string email = null;
-            string storedHash = null;
-            string salt = null;
-            bool isLocked = false;
-            DateTimeOffset? lockoutEnd = null;
-            int failedCount = 0;
+            if (user == null)
+                return AuthResult.Fail("Identifiant ou mot de passe incorrect.");
 
-            await using (var reader = await cmd.ExecuteReaderAsync(ct))
-            {
-                if (!await reader.ReadAsync(ct))
-                    return AuthResult.Fail("Identifiant ou mot de passe incorrect.");
-
-                userId = reader.GetGuid(0);
-                userName = reader.IsDBNull(1) ? null : reader.GetString(1);
-                email = reader.IsDBNull(2) ? null : reader.GetString(2);
-                storedHash = reader.IsDBNull(3) ? null : reader.GetString(3);
-                salt = reader.IsDBNull(4) ? null : reader.GetString(4);
-                isLocked = reader.GetBoolean(5);
-                lockoutEnd = reader.IsDBNull(6) ? null : reader.GetDateTimeOffset(6);
-                failedCount = reader.GetInt32(7);
-            }
-
-            if (isLocked && (!lockoutEnd.HasValue || lockoutEnd.Value > DateTimeOffset.Now))
+            if (user.VerrouillageActif && (!user.FinVerrouillage.HasValue || user.FinVerrouillage.Value > DateTimeOffset.Now))
                 return AuthResult.Fail("Ce compte est temporairement verrouillé.");
 
-            if (!VerifyPassword(password, storedHash, salt))
+            if (!VerifyPassword(password, user.HashMotDePasse, user.JetonsSecurite))
             {
-                int nextFailedCount = failedCount + 1;
-                bool lockNow = nextFailedCount >= MaxFailedAttempts;
-                DateTimeOffset? nextLockoutEnd = lockNow ? DateTimeOffset.Now.Add(LockoutDuration) : null;
-
-                await using var failCmd = new SqlCommand(@"
-                    UPDATE dbo.Utilisateurs
-                    SET NombreEchecsAcces = @count,
-                        VerrouillageActif = @locked,
-                        FinVerrouillage = @lockoutEnd
-                    WHERE Id = @id;", conn);
-                failCmd.Parameters.AddWithValue("@count", nextFailedCount);
-                failCmd.Parameters.AddWithValue("@locked", lockNow);
-                failCmd.Parameters.AddWithValue("@lockoutEnd", (object)nextLockoutEnd ?? DBNull.Value);
-                failCmd.Parameters.AddWithValue("@id", userId);
-                await failCmd.ExecuteNonQueryAsync(ct);
-
+                user.NombreEchecsAcces += 1;
+                if (user.NombreEchecsAcces >= MaxFailedAttempts)
+                {
+                    user.VerrouillageActif = true;
+                    user.FinVerrouillage = DateTimeOffset.Now.Add(LockoutDuration);
+                }
+                await db.SaveChangesAsync(ct);
                 return AuthResult.Fail("Identifiant ou mot de passe incorrect.");
             }
 
-            await using (var resetCmd = new SqlCommand(@"
-                UPDATE dbo.Utilisateurs
-                SET NombreEchecsAcces = 0,
-                    VerrouillageActif = 0,
-                    FinVerrouillage = NULL
-                WHERE Id = @id;", conn))
-            {
-                resetCmd.Parameters.AddWithValue("@id", userId);
-                await resetCmd.ExecuteNonQueryAsync(ct);
-            }
+            user.NombreEchecsAcces = 0;
+            user.VerrouillageActif = false;
+            user.FinVerrouillage = null;
+            await db.SaveChangesAsync(ct);
 
             return AuthResult.Ok(new UserAccount
             {
-                Id = userId,
-                UserName = userName,
-                Email = email
+                Id = user.Id,
+                UserName = user.NomUtilisateur,
+                Email = user.Email
             });
         }
 
@@ -152,50 +113,39 @@ namespace LifeBalance.Avalonia.Services
             string normalizedName = trimmedName.ToUpperInvariant();
             string normalizedEmail = trimmedEmail.ToUpperInvariant();
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            await using (var existsCmd = new SqlCommand(@"
-                SELECT COUNT(1)
-                FROM dbo.Utilisateurs
-                WHERE NomUtilisateurNormalise = @name OR EmailNormalise = @email;", conn))
-            {
-                existsCmd.Parameters.AddWithValue("@name", normalizedName);
-                existsCmd.Parameters.AddWithValue("@email", normalizedEmail);
-                int count = Convert.ToInt32(await existsCmd.ExecuteScalarAsync(ct));
-                if (count > 0)
-                    return AuthResult.Fail("Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé.");
-            }
+            bool exists = await db.Utilisateurs.AnyAsync(
+                u => u.NomUtilisateurNormalise == normalizedName || u.EmailNormalise == normalizedEmail, ct);
+            if (exists)
+                return AuthResult.Fail("Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé.");
 
-            Guid newId = Guid.NewGuid();
             string salt = Guid.NewGuid().ToString("N");
-            string hash = HashPassword(password, salt);
-
-            await using (var insertCmd = new SqlCommand(@"
-                INSERT INTO dbo.Utilisateurs
-                (Id, NomUtilisateur, NomUtilisateurNormalise, Email, EmailNormalise, EmailConfirme,
-                 HashMotDePasse, JetonsSecurite, JetonsConcurrence, TelephoneConfirme,
-                 AuthentificationDeuxFacteurs, VerrouillageActif, NombreEchecsAcces)
-                VALUES
-                (@id, @name, @normName, @email, @normEmail, 0,
-                 @hash, @salt, @concurrency, 0,
-                 0, 0, 0);", conn))
+            var entity = new UtilisateurEntity
             {
-                insertCmd.Parameters.AddWithValue("@id", newId);
-                insertCmd.Parameters.AddWithValue("@name", trimmedName);
-                insertCmd.Parameters.AddWithValue("@normName", normalizedName);
-                insertCmd.Parameters.AddWithValue("@email", trimmedEmail);
-                insertCmd.Parameters.AddWithValue("@normEmail", normalizedEmail);
-                insertCmd.Parameters.AddWithValue("@hash", hash);
-                insertCmd.Parameters.AddWithValue("@salt", salt);
-                insertCmd.Parameters.AddWithValue("@concurrency", Guid.NewGuid().ToString());
-                await insertCmd.ExecuteNonQueryAsync(ct);
-            }
+                Id = Guid.NewGuid(),
+                NomUtilisateur = trimmedName,
+                NomUtilisateurNormalise = normalizedName,
+                Email = trimmedEmail,
+                EmailNormalise = normalizedEmail,
+                EmailConfirme = false,
+                JetonsSecurite = salt,
+                JetonsConcurrence = Guid.NewGuid().ToString(),
+                HashMotDePasse = HashPassword(password, salt),
+                TelephoneConfirme = false,
+                AuthentificationDeuxFacteurs = false,
+                VerrouillageActif = false,
+                NombreEchecsAcces = 0
+            };
+
+            db.Utilisateurs.Add(entity);
+            await db.SaveChangesAsync(ct);
 
             return AuthResult.Ok(new UserAccount
             {
-                Id = newId,
-                UserName = trimmedName,
-                Email = trimmedEmail
+                Id = entity.Id,
+                UserName = entity.NomUtilisateur,
+                Email = entity.Email
             }, "Compte créé avec succès. Vous pouvez maintenant vous connecter.");
         }
 

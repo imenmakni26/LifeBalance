@@ -5,7 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using LifeBalance.Avalonia.Data;
 using LifeBalance.Avalonia.Models;
-using System.Data.SqlClient;
+using LifeBalance.Avalonia.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace LifeBalance.Avalonia.Services
 {
@@ -23,31 +24,39 @@ namespace LifeBalance.Avalonia.Services
         Task MoveOrReorderTaskAsync(Guid userId, Guid taskId, Guid targetColumnId, int? targetIndex = null, CancellationToken ct = default);
     }
 
-    /// <summary>
-    /// Manages Kanban boards, columns, and tasks with user-ownership checks and completion timestamps.
-    /// </summary>
     public sealed class TaskBoardService : ITaskBoardService
     {
-        private readonly ISqlConnectionFactory _connectionFactory;
+        private readonly ILifeBalanceDbContextFactory _dbFactory;
 
-        public TaskBoardService(ISqlConnectionFactory connectionFactory)
+        public TaskBoardService(ILifeBalanceDbContextFactory dbFactory)
         {
-            _connectionFactory = connectionFactory;
+            _dbFactory = dbFactory;
         }
 
         public async Task<List<TaskBoardModel>> GetBoardsEnsuringDefaultAsync(Guid userId, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            var boards = await ReadBoardsAsync(conn, userId, ct);
+            var boards = await db.TableauxTaches.AsNoTracking()
+                .Where(tb => tb.UtilisateurId == userId)
+                .OrderBy(tb => tb.DateCreation)
+                .Select(tb => new TaskBoardModel
+                {
+                    Id = tb.Id,
+                    Name = tb.Nom,
+                    Description = tb.Description,
+                    CreatedAt = tb.DateCreation
+                })
+                .ToListAsync(ct);
+
             if (boards.Count == 0)
             {
-                var created = await CreateBoardInternalAsync(conn, userId, "Mon tableau Kanban", null, ct);
+                var created = await CreateBoardInternalAsync(db, userId, "Mon tableau Kanban", null, ct);
                 boards.Add(created);
             }
             else
             {
-                await EnsureStandardColumnsAsync(conn, boards[0].Id, ct);
+                await EnsureStandardColumnsAsync(db, boards[0].Id, ct);
             }
 
             return boards;
@@ -58,83 +67,57 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(name))
                 throw new ArgumentException("Le nom du tableau est obligatoire.", nameof(name));
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            return await CreateBoardInternalAsync(conn, userId, name.Trim(), description?.Trim(), ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            return await CreateBoardInternalAsync(db, userId, name.Trim(), description?.Trim(), ct);
         }
 
         public async Task<List<TaskColumnModel>> GetColumnsWithTasksAsync(Guid userId, Guid boardId, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            var columns = new List<TaskColumnModel>();
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            await using (var cmd = new SqlCommand(@"
-                SELECT c.Id, c.TableauId, c.Nom, c.Position, c.EstTerminee
-                FROM dbo.ColonnesTaches c
-                INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                WHERE c.TableauId = @bid AND tb.UtilisateurId = @uid
-                ORDER BY c.Position;", conn))
-            {
-                cmd.Parameters.AddWithValue("@bid", boardId);
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
+            var columns = await db.ColonnesTaches.AsNoTracking()
+                .Where(c => c.TableauId == boardId && c.TableauTaches.UtilisateurId == userId)
+                .OrderBy(c => c.Position)
+                .Select(c => new TaskColumnModel
                 {
-                    columns.Add(new TaskColumnModel
-                    {
-                        Id = reader.GetGuid(0),
-                        BoardId = reader.GetGuid(1),
-                        Name = reader.GetString(2),
-                        Position = reader.GetInt32(3),
-                        IsCompleted = reader.GetBoolean(4)
-                    });
-                }
-            }
+                    Id = c.Id,
+                    BoardId = c.TableauId,
+                    Name = c.Nom,
+                    Position = c.Position,
+                    IsCompleted = c.EstTerminee
+                })
+                .ToListAsync(ct);
 
             if (columns.Count == 0)
                 return columns;
 
-            var columnMap = columns.ToDictionary(c => c.Id);
-
-            await using (var cmd = new SqlCommand(@"
-                SELECT t.Id, t.ColonneId, c.Nom, t.CategorieId, t.Titre, t.Description,
-                       t.Priorite, t.DateEcheance, t.DureeEstimeeMinutes, t.Position,
-                       t.DateCreation, t.DateCompletion,
-                       (SELECT TOP 1 op.Nom
-                        FROM dbo.TachesObjectifs to2
-                        INNER JOIN dbo.ObjectifsPersonnels op ON to2.ObjectifId = op.Id
-                        WHERE to2.TacheId = t.Id) AS GoalName
-                FROM dbo.Taches t
-                INNER JOIN dbo.ColonnesTaches c ON t.ColonneId = c.Id
-                INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                WHERE c.TableauId = @bid AND tb.UtilisateurId = @uid
-                ORDER BY t.Position, t.DateCreation;", conn))
-            {
-                cmd.Parameters.AddWithValue("@bid", boardId);
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
+            var tasks = await db.Taches.AsNoTracking()
+                .Where(t => t.ColonneTaches.TableauId == boardId && t.ColonneTaches.TableauTaches.UtilisateurId == userId)
+                .OrderBy(t => t.Position)
+                .ThenBy(t => t.DateCreation)
+                .Select(t => new TaskItemModel
                 {
-                    Guid colId = reader.GetGuid(1);
-                    if (!columnMap.TryGetValue(colId, out var col))
-                        continue;
+                    Id = t.Id,
+                    ColumnId = t.ColonneId,
+                    ColumnName = t.ColonneTaches.Nom,
+                    CategoryId = t.CategorieId,
+                    Title = t.Titre,
+                    Description = t.Description,
+                    Priority = t.Priorite,
+                    DueDate = t.DateEcheance,
+                    EstimatedDurationMinutes = t.DureeEstimeeMinutes,
+                    Position = t.Position,
+                    CreatedAt = t.DateCreation,
+                    CompletedAt = t.DateCompletion,
+                    LinkedGoalName = t.TachesObjectifs.Select(to => to.ObjectifPersonnel.Nom).FirstOrDefault()
+                })
+                .ToListAsync(ct);
 
-                    col.Tasks.Add(new TaskItemModel
-                    {
-                        Id = reader.GetGuid(0),
-                        ColumnId = colId,
-                        ColumnName = reader.GetString(2),
-                        CategoryId = reader.IsDBNull(3) ? null : reader.GetGuid(3),
-                        Title = reader.GetString(4),
-                        Description = reader.IsDBNull(5) ? null : reader.GetString(5),
-                        Priority = reader.GetInt32(6),
-                        DueDate = reader.IsDBNull(7) ? null : reader.GetDateTime(7),
-                        EstimatedDurationMinutes = reader.IsDBNull(8) ? null : reader.GetInt32(8),
-                        Position = reader.GetInt32(9),
-                        CreatedAt = reader.GetDateTimeOffset(10),
-                        CompletedAt = reader.IsDBNull(11) ? null : reader.GetDateTimeOffset(11),
-                        LinkedGoalName = reader.IsDBNull(12) ? null : reader.GetString(12)
-                    });
-                }
+            var map = columns.ToDictionary(c => c.Id);
+            foreach (var task in tasks)
+            {
+                if (map.TryGetValue(task.ColumnId, out var col))
+                    col.Tasks.Add(task);
             }
 
             return columns;
@@ -145,20 +128,94 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(name))
                 return;
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                IF EXISTS (SELECT 1 FROM dbo.TableauxTaches WHERE Id = @bid AND UtilisateurId = @uid)
-                BEGIN
-                    DECLARE @nextPos INT = COALESCE((SELECT MAX(Position) FROM dbo.ColonnesTaches WHERE TableauId = @bid), -1) + 1;
-                    INSERT INTO dbo.ColonnesTaches (Id, TableauId, Nom, Position, EstTerminee)
-                    VALUES (@id, @bid, @nom, @nextPos, @done);
-                END", conn);
-            cmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-            cmd.Parameters.AddWithValue("@bid", boardId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.Parameters.AddWithValue("@nom", name.Trim());
-            cmd.Parameters.AddWithValue("@done", isCompleted);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            bool ownsBoard = await db.TableauxTaches.AnyAsync(tb => tb.Id == boardId && tb.UtilisateurId == userId, ct);
+            if (!ownsBoard)
+                return;
+
+            int maxPos = await db.ColonnesTaches
+                .Where(c => c.TableauId == boardId)
+                .Select(c => (int?)c.Position)
+                .MaxAsync(ct) ?? -1;
+
+            db.ColonnesTaches.Add(new ColonneTachesEntity
+            {
+                Id = Guid.NewGuid(),
+                TableauId = boardId,
+                Nom = name.Trim(),
+                Position = maxPos + 1,
+                EstTerminee = isCompleted
+            });
+            await db.SaveChangesAsync(ct);
+        }
+
+        public async Task<(bool Success, string Message)> DeleteCustomColumnAsync(Guid userId, Guid columnId, CancellationToken ct = default)
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            try
+            {
+                var column = await db.ColonnesTaches
+                    .FirstOrDefaultAsync(c => c.Id == columnId && c.TableauTaches.UtilisateurId == userId, ct);
+                if (column == null)
+                {
+                    await tx.RollbackAsync(ct);
+                    return (false, "Colonne introuvable.");
+                }
+
+                if (IsProtectedColumnName(column.Nom))
+                {
+                    await tx.RollbackAsync(ct);
+                    return (false, "Les colonnes par défaut (À faire, En cours, Terminé) ne peuvent pas être supprimées.");
+                }
+
+                var siblingColumns = await db.ColonnesTaches
+                    .Where(c => c.TableauId == column.TableauId && c.Id != column.Id)
+                    .OrderBy(c => c.Position)
+                    .ToListAsync(ct);
+
+                var fallback = siblingColumns.FirstOrDefault(c => string.Equals(c.Nom, "À faire", StringComparison.OrdinalIgnoreCase))
+                    ?? siblingColumns.FirstOrDefault();
+
+                if (fallback == null)
+                {
+                    await tx.RollbackAsync(ct);
+                    return (false, "Impossible de trouver la colonne « À faire » pour déplacer les tâches.");
+                }
+
+                var tasksToMove = await db.Taches
+                    .Where(t => t.ColonneId == column.Id)
+                    .OrderBy(t => t.Position)
+                    .ThenBy(t => t.DateCreation)
+                    .ToListAsync(ct);
+
+                int nextPos = (await db.Taches
+                    .Where(t => t.ColonneId == fallback.Id)
+                    .Select(t => (int?)t.Position)
+                    .MaxAsync(ct)) ?? 0;
+
+                foreach (var t in tasksToMove)
+                {
+                    nextPos++;
+                    t.ColonneId = fallback.Id;
+                    t.Position = nextPos;
+                    t.DateCompletion = null;
+                }
+
+                db.ColonnesTaches.Remove(column);
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+
+                return tasksToMove.Count > 0
+                    ? (true, $"Colonne « {column.Nom} » supprimée. {tasksToMove.Count} tâche(s) déplacée(s) vers « À faire ».")
+                    : (true, $"Colonne « {column.Nom} » supprimée.");
+            }
+            catch
+            {
+                await tx.RollbackAsync(ct);
+                throw;
+            }
         }
 
         public async Task AddTaskAsync(Guid userId, Guid columnId, string title, int priority, DateTime? dueDate = null, Guid? goalId = null, CancellationToken ct = default)
@@ -166,56 +223,45 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(title))
                 return;
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
-            try
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var column = await db.ColonnesTaches
+                .FirstOrDefaultAsync(c => c.Id == columnId && c.TableauTaches.UtilisateurId == userId, ct);
+            if (column == null)
+                return;
+
+            int maxPos = await db.Taches
+                .Where(t => t.ColonneId == columnId)
+                .Select(t => (int?)t.Position)
+                .MaxAsync(ct) ?? 0;
+
+            var now = DateTimeOffset.Now;
+            var task = new TacheEntity
             {
-                Guid taskId = Guid.NewGuid();
+                Id = Guid.NewGuid(),
+                ColonneId = columnId,
+                Titre = title.Trim(),
+                Priorite = priority,
+                DateEcheance = dueDate,
+                Position = maxPos + 1,
+                DateCreation = now,
+                DateCompletion = column.EstTerminee ? now : null
+            };
+            db.Taches.Add(task);
 
-                await using (var cmd = new SqlCommand(@"
-                    IF EXISTS (
-                        SELECT 1 FROM dbo.ColonnesTaches c
-                        INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                        WHERE c.Id = @cid AND tb.UtilisateurId = @uid
-                    )
-                    BEGIN
-                        DECLARE @nextPos INT = COALESCE((SELECT MAX(Position) FROM dbo.Taches WHERE ColonneId = @cid), 0) + 1;
-                        DECLARE @isDone BIT = (SELECT EstTerminee FROM dbo.ColonnesTaches WHERE Id = @cid);
-                        INSERT INTO dbo.Taches (Id, ColonneId, Titre, Priorite, DateEcheance, Position, DateCreation, DateCompletion)
-                        VALUES (@tid, @cid, @titre, @prio, @due, @nextPos, @now, CASE WHEN @isDone = 1 THEN @now ELSE NULL END);
-                    END", conn, tx))
-                {
-                    cmd.Parameters.AddWithValue("@tid", taskId);
-                    cmd.Parameters.AddWithValue("@cid", columnId);
-                    cmd.Parameters.AddWithValue("@uid", userId);
-                    cmd.Parameters.AddWithValue("@titre", title.Trim());
-                    cmd.Parameters.AddWithValue("@prio", priority);
-                    cmd.Parameters.AddWithValue("@due", (object)dueDate ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@now", DateTimeOffset.Now);
-                    await cmd.ExecuteNonQueryAsync(ct);
-                }
-
-                if (goalId.HasValue)
-                {
-                    await using var linkCmd = new SqlCommand(@"
-                        IF EXISTS (SELECT 1 FROM dbo.ObjectifsPersonnels WHERE Id = @gid AND UtilisateurId = @uid)
-                           AND EXISTS (SELECT 1 FROM dbo.Taches WHERE Id = @tid)
-                        BEGIN
-                            INSERT INTO dbo.TachesObjectifs (TacheId, ObjectifId) VALUES (@tid, @gid);
-                        END", conn, tx);
-                    linkCmd.Parameters.AddWithValue("@tid", taskId);
-                    linkCmd.Parameters.AddWithValue("@gid", goalId.Value);
-                    linkCmd.Parameters.AddWithValue("@uid", userId);
-                    await linkCmd.ExecuteNonQueryAsync(ct);
-                }
-
-                await tx.CommitAsync(ct);
-            }
-            catch
+            if (goalId.HasValue)
             {
-                await tx.RollbackAsync(ct);
-                throw;
+                bool ownsGoal = await db.ObjectifsPersonnels.AnyAsync(g => g.Id == goalId.Value && g.UtilisateurId == userId, ct);
+                if (ownsGoal)
+                {
+                    db.TachesObjectifs.Add(new TacheObjectifEntity
+                    {
+                        TacheId = task.Id,
+                        ObjectifId = goalId.Value
+                    });
+                }
             }
+
+            await db.SaveChangesAsync(ct);
         }
 
         public async Task UpdateTaskAsync(Guid userId, Guid taskId, string title, int priority, DateTime? dueDate = null, CancellationToken ct = default)
@@ -223,283 +269,86 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(title))
                 return;
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                UPDATE t
-                SET t.Titre = @titre,
-                    t.Priorite = @prio,
-                    t.DateEcheance = @due
-                FROM dbo.Taches t
-                INNER JOIN dbo.ColonnesTaches c ON t.ColonneId = c.Id
-                INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                WHERE t.Id = @tid AND tb.UtilisateurId = @uid;", conn);
-            cmd.Parameters.AddWithValue("@tid", taskId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.Parameters.AddWithValue("@titre", title.Trim());
-            cmd.Parameters.AddWithValue("@prio", priority);
-            cmd.Parameters.AddWithValue("@due", (object)dueDate ?? DBNull.Value);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var task = await db.Taches
+                .FirstOrDefaultAsync(t => t.Id == taskId && t.ColonneTaches.TableauTaches.UtilisateurId == userId, ct);
+            if (task == null)
+                return;
+
+            task.Titre = title.Trim();
+            task.Priorite = priority;
+            task.DateEcheance = dueDate;
+            await db.SaveChangesAsync(ct);
         }
 
         public async Task DeleteTaskAsync(Guid userId, Guid taskId, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                DELETE t
-                FROM dbo.Taches t
-                INNER JOIN dbo.ColonnesTaches c ON t.ColonneId = c.Id
-                INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                WHERE t.Id = @tid AND tb.UtilisateurId = @uid;", conn);
-            cmd.Parameters.AddWithValue("@tid", taskId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var task = await db.Taches
+                .FirstOrDefaultAsync(t => t.Id == taskId && t.ColonneTaches.TableauTaches.UtilisateurId == userId, ct);
+            if (task == null)
+                return;
+
+            db.Taches.Remove(task);
+            await db.SaveChangesAsync(ct);
         }
 
-        public async Task MoveTaskToColumnAsync(Guid userId, Guid taskId, Guid targetColumnId, CancellationToken ct = default)
+        public Task MoveTaskToColumnAsync(Guid userId, Guid taskId, Guid targetColumnId, CancellationToken ct = default)
         {
-            await MoveOrReorderTaskAsync(userId, taskId, targetColumnId, null, ct);
+            return MoveOrReorderTaskAsync(userId, taskId, targetColumnId, null, ct);
         }
 
-        /// <summary>
-        /// Moves a task to another column or reorders it within the same column,
-        /// renumbering positions in affected columns inside a single SQL transaction.
-        /// </summary>
-        public async Task MoveOrReorderTaskAsync(
-            Guid userId,
-            Guid taskId,
-            Guid targetColumnId,
-            int? targetIndex = null,
-            CancellationToken ct = default)
+        public async Task MoveOrReorderTaskAsync(Guid userId, Guid taskId, Guid targetColumnId, int? targetIndex = null, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
             try
             {
-                Guid sourceColumnId;
-                await using (var srcCmd = new SqlCommand(@"
-                    SELECT t.ColonneId
-                    FROM dbo.Taches t
-                    INNER JOIN dbo.ColonnesTaches c ON t.ColonneId = c.Id
-                    INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                    WHERE t.Id = @tid AND tb.UtilisateurId = @uid;", conn, tx))
-                {
-                    srcCmd.Parameters.AddWithValue("@tid", taskId);
-                    srcCmd.Parameters.AddWithValue("@uid", userId);
-                    object res = await srcCmd.ExecuteScalarAsync(ct);
-                    if (res == null)
-                    {
-                        await tx.RollbackAsync(ct);
-                        return;
-                    }
-                    sourceColumnId = (Guid)res;
-                }
+                var task = await db.Taches
+                    .FirstOrDefaultAsync(t => t.Id == taskId && t.ColonneTaches.TableauTaches.UtilisateurId == userId, ct);
+                var targetColumn = await db.ColonnesTaches
+                    .FirstOrDefaultAsync(c => c.Id == targetColumnId && c.TableauTaches.UtilisateurId == userId, ct);
 
-                bool targetIsCompleted;
-                await using (var tgtCmd = new SqlCommand(@"
-                    SELECT c.EstTerminee
-                    FROM dbo.ColonnesTaches c
-                    INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                    WHERE c.Id = @cid AND tb.UtilisateurId = @uid;", conn, tx))
-                {
-                    tgtCmd.Parameters.AddWithValue("@cid", targetColumnId);
-                    tgtCmd.Parameters.AddWithValue("@uid", userId);
-                    object res = await tgtCmd.ExecuteScalarAsync(ct);
-                    if (res == null)
-                    {
-                        await tx.RollbackAsync(ct);
-                        return;
-                    }
-                    targetIsCompleted = (bool)res;
-                }
-
-                // Read ordered task IDs in target column (excluding the moved task)
-                var targetTaskIds = new List<Guid>();
-                await using (var listCmd = new SqlCommand(@"
-                    SELECT Id FROM dbo.Taches
-                    WHERE ColonneId = @cid AND Id <> @tid
-                    ORDER BY Position, DateCreation;", conn, tx))
-                {
-                    listCmd.Parameters.AddWithValue("@cid", targetColumnId);
-                    listCmd.Parameters.AddWithValue("@tid", taskId);
-                    await using var reader = await listCmd.ExecuteReaderAsync(ct);
-                    while (await reader.ReadAsync(ct))
-                        targetTaskIds.Add(reader.GetGuid(0));
-                }
-
-                int insertAt = targetIndex.HasValue
-                    ? Math.Max(0, Math.Min(targetIndex.Value, targetTaskIds.Count))
-                    : targetTaskIds.Count;
-                targetTaskIds.Insert(insertAt, taskId);
-
-                // Update moved task's column & completion timestamp
-                await using (var moveCmd = new SqlCommand(@"
-                    UPDATE dbo.Taches
-                    SET ColonneId = @targetCid,
-                        DateCompletion = CASE WHEN @isDone = 1 THEN COALESCE(DateCompletion, @now) ELSE NULL END
-                    WHERE Id = @tid;", conn, tx))
-                {
-                    moveCmd.Parameters.AddWithValue("@targetCid", targetColumnId);
-                    moveCmd.Parameters.AddWithValue("@isDone", targetIsCompleted);
-                    moveCmd.Parameters.AddWithValue("@now", DateTimeOffset.Now);
-                    moveCmd.Parameters.AddWithValue("@tid", taskId);
-                    await moveCmd.ExecuteNonQueryAsync(ct);
-                }
-
-                // Renumber positions in target column
-                for (int i = 0; i < targetTaskIds.Count; i++)
-                {
-                    await using var posCmd = new SqlCommand(
-                        "UPDATE dbo.Taches SET Position = @pos WHERE Id = @id;", conn, tx);
-                    posCmd.Parameters.AddWithValue("@pos", i + 1);
-                    posCmd.Parameters.AddWithValue("@id", targetTaskIds[i]);
-                    await posCmd.ExecuteNonQueryAsync(ct);
-                }
-
-                // Renumber remaining tasks in source column if moved across columns
-                if (sourceColumnId != targetColumnId)
-                {
-                    var sourceTaskIds = new List<Guid>();
-                    await using (var srcListCmd = new SqlCommand(@"
-                        SELECT Id FROM dbo.Taches
-                        WHERE ColonneId = @cid
-                        ORDER BY Position, DateCreation;", conn, tx))
-                    {
-                        srcListCmd.Parameters.AddWithValue("@cid", sourceColumnId);
-                        await using var reader = await srcListCmd.ExecuteReaderAsync(ct);
-                        while (await reader.ReadAsync(ct))
-                            sourceTaskIds.Add(reader.GetGuid(0));
-                    }
-
-                    for (int i = 0; i < sourceTaskIds.Count; i++)
-                    {
-                        await using var posCmd = new SqlCommand(
-                            "UPDATE dbo.Taches SET Position = @pos WHERE Id = @id;", conn, tx);
-                        posCmd.Parameters.AddWithValue("@pos", i + 1);
-                        posCmd.Parameters.AddWithValue("@id", sourceTaskIds[i]);
-                        await posCmd.ExecuteNonQueryAsync(ct);
-                    }
-                }
-
-                await tx.CommitAsync(ct);
-            }
-            catch
-            {
-                await tx.RollbackAsync(ct);
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// Deletes a custom column after safely moving any existing tasks to 'À faire'.
-        /// Protected default columns ('À faire', 'En cours', 'Terminé'/'Terminée') cannot be deleted.
-        /// </summary>
-        public async Task<(bool Success, string Message)> DeleteCustomColumnAsync(
-            Guid userId,
-            Guid columnId,
-            CancellationToken ct = default)
-        {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
-            try
-            {
-                Guid boardId;
-                string columnName;
-
-                await using (var infoCmd = new SqlCommand(@"
-                    SELECT c.TableauId, c.Nom
-                    FROM dbo.ColonnesTaches c
-                    INNER JOIN dbo.TableauxTaches tb ON c.TableauId = tb.Id
-                    WHERE c.Id = @cid AND tb.UtilisateurId = @uid;", conn, tx))
-                {
-                    infoCmd.Parameters.AddWithValue("@cid", columnId);
-                    infoCmd.Parameters.AddWithValue("@uid", userId);
-                    await using var reader = await infoCmd.ExecuteReaderAsync(ct);
-                    if (!await reader.ReadAsync(ct))
-                    {
-                        await tx.RollbackAsync(ct);
-                        return (false, "Colonne introuvable.");
-                    }
-                    boardId = reader.GetGuid(0);
-                    columnName = reader.GetString(1);
-                }
-
-                if (string.Equals(columnName, "À faire", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(columnName, "En cours", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(columnName, "Terminé", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(columnName, "Terminée", StringComparison.OrdinalIgnoreCase))
+                if (task == null || targetColumn == null)
                 {
                     await tx.RollbackAsync(ct);
-                    return (false, "Les colonnes par défaut (À faire, En cours, Terminé) ne peuvent pas être supprimées.");
+                    return;
                 }
 
-                // Locate 'À faire' column on the same board
-                Guid fallbackColumnId = Guid.Empty;
-                await using (var fbCmd = new SqlCommand(@"
-                    SELECT TOP 1 Id
-                    FROM dbo.ColonnesTaches
-                    WHERE TableauId = @bid AND Id <> @cid
-                    ORDER BY CASE WHEN LOWER(Nom) = N'à faire' THEN 0 ELSE 1 END, Position;", conn, tx))
+                Guid sourceColumnId = task.ColonneId;
+
+                var targetTasks = await db.Taches
+                    .Where(t => t.ColonneId == targetColumnId && t.Id != taskId)
+                    .OrderBy(t => t.Position)
+                    .ThenBy(t => t.DateCreation)
+                    .ToListAsync(ct);
+
+                int insertAt = targetIndex.HasValue
+                    ? Math.Max(0, Math.Min(targetIndex.Value, targetTasks.Count))
+                    : targetTasks.Count;
+                targetTasks.Insert(insertAt, task);
+
+                task.ColonneId = targetColumnId;
+                task.DateCompletion = targetColumn.EstTerminee ? (task.DateCompletion ?? DateTimeOffset.Now) : null;
+
+                for (int i = 0; i < targetTasks.Count; i++)
+                    targetTasks[i].Position = i + 1;
+
+                if (sourceColumnId != targetColumnId)
                 {
-                    fbCmd.Parameters.AddWithValue("@bid", boardId);
-                    fbCmd.Parameters.AddWithValue("@cid", columnId);
-                    object res = await fbCmd.ExecuteScalarAsync(ct);
-                    if (res == null)
-                    {
-                        await tx.RollbackAsync(ct);
-                        return (false, "Impossible de trouver la colonne « À faire » pour déplacer les tâches.");
-                    }
-                    fallbackColumnId = (Guid)res;
+                    var sourceTasks = await db.Taches
+                        .Where(t => t.ColonneId == sourceColumnId && t.Id != taskId)
+                        .OrderBy(t => t.Position)
+                        .ThenBy(t => t.DateCreation)
+                        .ToListAsync(ct);
+
+                    for (int i = 0; i < sourceTasks.Count; i++)
+                        sourceTasks[i].Position = i + 1;
                 }
 
-                // Move existing tasks to 'À faire'
-                int movedCount = 0;
-                var taskIds = new List<Guid>();
-                await using (var tasksCmd = new SqlCommand(@"
-                    SELECT Id FROM dbo.Taches WHERE ColonneId = @cid ORDER BY Position, DateCreation;", conn, tx))
-                {
-                    tasksCmd.Parameters.AddWithValue("@cid", columnId);
-                    await using var reader = await tasksCmd.ExecuteReaderAsync(ct);
-                    while (await reader.ReadAsync(ct))
-                        taskIds.Add(reader.GetGuid(0));
-                }
-
-                if (taskIds.Count > 0)
-                {
-                    int maxPos = 0;
-                    await using (var maxCmd = new SqlCommand(
-                        "SELECT COALESCE(MAX(Position), 0) FROM dbo.Taches WHERE ColonneId = @fb;", conn, tx))
-                    {
-                        maxCmd.Parameters.AddWithValue("@fb", fallbackColumnId);
-                        maxPos = Convert.ToInt32(await maxCmd.ExecuteScalarAsync(ct));
-                    }
-
-                    foreach (Guid tid in taskIds)
-                    {
-                        maxPos++;
-                        await using var moveCmd = new SqlCommand(@"
-                            UPDATE dbo.Taches
-                            SET ColonneId = @fb, Position = @pos, DateCompletion = NULL
-                            WHERE Id = @tid;", conn, tx);
-                        moveCmd.Parameters.AddWithValue("@fb", fallbackColumnId);
-                        moveCmd.Parameters.AddWithValue("@pos", maxPos);
-                        moveCmd.Parameters.AddWithValue("@tid", tid);
-                        await moveCmd.ExecuteNonQueryAsync(ct);
-                        movedCount++;
-                    }
-                }
-
-                // Delete the custom column
-                await using (var delCmd = new SqlCommand(
-                    "DELETE FROM dbo.ColonnesTaches WHERE Id = @cid;", conn, tx))
-                {
-                    delCmd.Parameters.AddWithValue("@cid", columnId);
-                    await delCmd.ExecuteNonQueryAsync(ct);
-                }
-
+                await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
-                return movedCount > 0
-                    ? (true, $"Colonne « {columnName} » supprimée. {movedCount} tâche(s) déplacée(s) vers « À faire ».")
-                    : (true, $"Colonne « {columnName} » supprimée.");
             }
             catch
             {
@@ -508,68 +357,38 @@ namespace LifeBalance.Avalonia.Services
             }
         }
 
-        private static async Task<List<TaskBoardModel>> ReadBoardsAsync(SqlConnection conn, Guid userId, CancellationToken ct)
+        private static async Task<TaskBoardModel> CreateBoardInternalAsync(LifeBalanceDbContext db, Guid userId, string name, string description, CancellationToken ct)
         {
-            var list = new List<TaskBoardModel>();
-            await using var cmd = new SqlCommand(@"
-                SELECT Id, Nom, Description, DateCreation
-                FROM dbo.TableauxTaches
-                WHERE UtilisateurId = @uid
-                ORDER BY DateCreation;", conn);
-            cmd.Parameters.AddWithValue("@uid", userId);
-
-            await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
-            {
-                list.Add(new TaskBoardModel
-                {
-                    Id = reader.GetGuid(0),
-                    Name = reader.GetString(1),
-                    Description = reader.IsDBNull(2) ? null : reader.GetString(2),
-                    CreatedAt = reader.GetDateTimeOffset(3)
-                });
-            }
-
-            return list;
-        }
-
-        private static async Task<TaskBoardModel> CreateBoardInternalAsync(SqlConnection conn, Guid userId, string name, string description, CancellationToken ct)
-        {
-            var board = new TaskBoardModel
+            var boardEntity = new TableauTachesEntity
             {
                 Id = Guid.NewGuid(),
-                Name = name,
+                UtilisateurId = userId,
+                Nom = name,
                 Description = description,
-                CreatedAt = DateTimeOffset.Now
+                DateCreation = DateTimeOffset.Now
             };
+            db.TableauxTaches.Add(boardEntity);
+            await db.SaveChangesAsync(ct);
 
-            await using (var cmd = new SqlCommand(@"
-                INSERT INTO dbo.TableauxTaches (Id, UtilisateurId, Nom, Description, DateCreation)
-                VALUES (@id, @uid, @nom, @desc, @created);", conn))
+            await EnsureStandardColumnsAsync(db, boardEntity.Id, ct);
+
+            return new TaskBoardModel
             {
-                cmd.Parameters.AddWithValue("@id", board.Id);
-                cmd.Parameters.AddWithValue("@uid", userId);
-                cmd.Parameters.AddWithValue("@nom", board.Name);
-                cmd.Parameters.AddWithValue("@desc", (object)board.Description ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@created", board.CreatedAt);
-                await cmd.ExecuteNonQueryAsync(ct);
-            }
-
-            await EnsureStandardColumnsAsync(conn, board.Id, ct);
-            return board;
+                Id = boardEntity.Id,
+                Name = boardEntity.Nom,
+                Description = boardEntity.Description,
+                CreatedAt = boardEntity.DateCreation
+            };
         }
 
-        private static async Task EnsureStandardColumnsAsync(SqlConnection conn, Guid boardId, CancellationToken ct)
+        private static async Task EnsureStandardColumnsAsync(LifeBalanceDbContext db, Guid boardId, CancellationToken ct)
         {
-            var existingNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            await using (var cmd = new SqlCommand("SELECT Nom FROM dbo.ColonnesTaches WHERE TableauId = @bid;", conn))
-            {
-                cmd.Parameters.AddWithValue("@bid", boardId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
-                    existingNames.Add(reader.GetString(0));
-            }
+            var existingNames = await db.ColonnesTaches.AsNoTracking()
+                .Where(c => c.TableauId == boardId)
+                .Select(c => c.Nom)
+                .ToListAsync(ct);
 
+            var set = new HashSet<string>(existingNames, StringComparer.OrdinalIgnoreCase);
             (string Name, int Position, bool IsCompleted)[] defaults =
             {
                 ("À faire", 0, false),
@@ -577,21 +396,33 @@ namespace LifeBalance.Avalonia.Services
                 ("Terminée", 2, true)
             };
 
+            bool added = false;
             foreach (var col in defaults)
             {
-                if (existingNames.Contains(col.Name))
+                if (set.Contains(col.Name))
+                    continue;
+                if (col.IsCompleted && set.Contains("Terminé"))
                     continue;
 
-                await using var insertCmd = new SqlCommand(@"
-                    INSERT INTO dbo.ColonnesTaches (Id, TableauId, Nom, Position, EstTerminee)
-                    VALUES (@id, @bid, @nom, @pos, @done);", conn);
-                insertCmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-                insertCmd.Parameters.AddWithValue("@bid", boardId);
-                insertCmd.Parameters.AddWithValue("@nom", col.Name);
-                insertCmd.Parameters.AddWithValue("@pos", col.Position);
-                insertCmd.Parameters.AddWithValue("@done", col.IsCompleted);
-                await insertCmd.ExecuteNonQueryAsync(ct);
+                db.ColonnesTaches.Add(new ColonneTachesEntity
+                {
+                    Id = Guid.NewGuid(),
+                    TableauId = boardId,
+                    Nom = col.Name,
+                    Position = col.Position,
+                    EstTerminee = col.IsCompleted
+                });
+                added = true;
             }
+
+            if (added)
+                await db.SaveChangesAsync(ct);
         }
+
+        private static bool IsProtectedColumnName(string name) =>
+            string.Equals(name, "À faire", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(name, "En cours", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(name, "Terminé", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(name, "Terminée", StringComparison.OrdinalIgnoreCase);
     }
 }

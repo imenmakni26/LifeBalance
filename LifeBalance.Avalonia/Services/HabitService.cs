@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LifeBalance.Avalonia.Data;
 using LifeBalance.Avalonia.Models;
-using System.Data.SqlClient;
+using LifeBalance.Avalonia.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace LifeBalance.Avalonia.Services
 {
@@ -20,81 +22,45 @@ namespace LifeBalance.Avalonia.Services
 
     public sealed class HabitService : IHabitService
     {
-        private readonly ISqlConnectionFactory _connectionFactory;
+        private readonly ILifeBalanceDbContextFactory _dbFactory;
 
-        public HabitService(ISqlConnectionFactory connectionFactory)
+        public HabitService(ILifeBalanceDbContextFactory dbFactory)
         {
-            _connectionFactory = connectionFactory;
+            _dbFactory = dbFactory;
         }
 
         public async Task<List<HabitModel>> GetHabitsAsync(Guid userId, CancellationToken ct = default)
         {
-            var habits = new List<HabitModel>();
             DateTime today = DateTime.Today;
             int diffToMonday = ((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
             DateTime weekStart = today.AddDays(-diffToMonday);
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var entities = await db.Habitudes.AsNoTracking()
+                .Where(h => h.UtilisateurId == userId)
+                .Include(h => h.RealisationsHabitudes)
+                .OrderByDescending(h => h.EstActive)
+                .ThenBy(h => h.Nom)
+                .ToListAsync(ct);
 
-            await using (var cmd = new SqlCommand(@"
-                SELECT Id, Nom, Description, Frequence, DateDebut, EstActive
-                FROM dbo.Habitudes
-                WHERE UtilisateurId = @uid
-                ORDER BY EstActive DESC, Nom;", conn))
+            var result = new List<HabitModel>(entities.Count);
+            foreach (var h in entities)
             {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
+                var dates = h.RealisationsHabitudes.Select(r => r.RealiseLe.Date).ToHashSet();
+                var model = new HabitModel
                 {
-                    habits.Add(new HabitModel
-                    {
-                        Id = reader.GetGuid(0),
-                        Name = reader.GetString(1),
-                        Description = reader.IsDBNull(2) ? null : reader.GetString(2),
-                        Frequency = reader.GetInt32(3),
-                        StartDate = reader.GetDateTime(4),
-                        IsActive = reader.GetBoolean(5)
-                    });
-                }
-            }
-
-            if (habits.Count == 0)
-                return habits;
-
-            var completionsByHabit = new Dictionary<Guid, HashSet<DateTime>>();
-            await using (var cmd = new SqlCommand(@"
-                SELECT rh.HabitudeId, rh.RealiseLe
-                FROM dbo.RealisationsHabitudes rh
-                INNER JOIN dbo.Habitudes h ON rh.HabitudeId = h.Id
-                WHERE h.UtilisateurId = @uid;", conn))
-            {
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
-                {
-                    Guid habitId = reader.GetGuid(0);
-                    DateTime date = reader.GetDateTime(1).Date;
-                    if (!completionsByHabit.TryGetValue(habitId, out var set))
-                    {
-                        set = new HashSet<DateTime>();
-                        completionsByHabit[habitId] = set;
-                    }
-                    set.Add(date);
-                }
-            }
-
-            foreach (var habit in habits)
-            {
-                if (!completionsByHabit.TryGetValue(habit.Id, out var dates))
-                    continue;
-
-                habit.TotalCompletions = dates.Count;
-                habit.CompletedToday = dates.Contains(today);
+                    Id = h.Id,
+                    Name = h.Nom,
+                    Description = h.Description,
+                    Frequency = h.Frequence,
+                    StartDate = h.DateDebut,
+                    IsActive = h.EstActive,
+                    TotalCompletions = dates.Count,
+                    CompletedToday = dates.Contains(today)
+                };
 
                 for (int i = 0; i < 7; i++)
-                {
-                    habit.WeekCompletions[i] = dates.Contains(weekStart.AddDays(i));
-                }
+                    model.WeekCompletions[i] = dates.Contains(weekStart.AddDays(i));
 
                 DateTime cursor = dates.Contains(today) ? today : today.AddDays(-1);
                 int streak = 0;
@@ -103,10 +69,12 @@ namespace LifeBalance.Avalonia.Services
                     streak++;
                     cursor = cursor.AddDays(-1);
                 }
-                habit.CurrentStreak = streak;
+                model.CurrentStreak = streak;
+
+                result.Add(model);
             }
 
-            return habits;
+            return result;
         }
 
         public async Task AddHabitAsync(Guid userId, string name, int frequency, CancellationToken ct = default)
@@ -114,102 +82,92 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(name))
                 return;
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                INSERT INTO dbo.Habitudes (Id, UtilisateurId, Nom, Frequence, DateDebut, EstActive)
-                VALUES (@id, @uid, @nom, @freq, @start, 1);", conn);
-            cmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.Parameters.AddWithValue("@nom", name.Trim());
-            cmd.Parameters.AddWithValue("@freq", frequency);
-            cmd.Parameters.AddWithValue("@start", DateTime.Today);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            db.Habitudes.Add(new HabitudeEntity
+            {
+                Id = Guid.NewGuid(),
+                UtilisateurId = userId,
+                Nom = name.Trim(),
+                Frequence = frequency,
+                DateDebut = DateTime.Today,
+                EstActive = true
+            });
+            await db.SaveChangesAsync(ct);
         }
 
         public async Task<bool> ValidateTodayAsync(Guid userId, Guid habitId, CancellationToken ct = default)
         {
             DateTime today = DateTime.Today;
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            await using var checkCmd = new SqlCommand(@"
-                SELECT COUNT(1)
-                FROM dbo.RealisationsHabitudes rh
-                INNER JOIN dbo.Habitudes h ON rh.HabitudeId = h.Id
-                WHERE rh.HabitudeId = @hid AND h.UtilisateurId = @uid AND rh.RealiseLe = @day;", conn);
-            checkCmd.Parameters.AddWithValue("@hid", habitId);
-            checkCmd.Parameters.AddWithValue("@uid", userId);
-            checkCmd.Parameters.AddWithValue("@day", today);
-
-            if (Convert.ToInt32(await checkCmd.ExecuteScalarAsync(ct)) > 0)
+            bool ownsHabit = await db.Habitudes.AnyAsync(h => h.Id == habitId && h.UtilisateurId == userId, ct);
+            if (!ownsHabit)
                 return false;
 
-            await using var insertCmd = new SqlCommand(@"
-                IF EXISTS (SELECT 1 FROM dbo.Habitudes WHERE Id = @hid AND UtilisateurId = @uid)
-                BEGIN
-                    INSERT INTO dbo.RealisationsHabitudes (Id, HabitudeId, RealiseLe)
-                    VALUES (@id, @hid, @day);
-                END", conn);
-            insertCmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-            insertCmd.Parameters.AddWithValue("@hid", habitId);
-            insertCmd.Parameters.AddWithValue("@uid", userId);
-            insertCmd.Parameters.AddWithValue("@day", today);
-            await insertCmd.ExecuteNonQueryAsync(ct);
+            bool alreadyDone = await db.RealisationsHabitudes
+                .AnyAsync(r => r.HabitudeId == habitId && r.RealiseLe == today, ct);
+            if (alreadyDone)
+                return false;
 
+            db.RealisationsHabitudes.Add(new RealisationHabitudeEntity
+            {
+                Id = Guid.NewGuid(),
+                HabitudeId = habitId,
+                RealiseLe = today
+            });
+            await db.SaveChangesAsync(ct);
             return true;
         }
 
         public async Task ToggleDayCompletionAsync(Guid userId, Guid habitId, DateTime date, CancellationToken ct = default)
         {
             DateTime day = date.Date;
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            await using var delCmd = new SqlCommand(@"
-                DELETE rh
-                FROM dbo.RealisationsHabitudes rh
-                INNER JOIN dbo.Habitudes h ON rh.HabitudeId = h.Id
-                WHERE rh.HabitudeId = @hid AND h.UtilisateurId = @uid AND rh.RealiseLe = @day;", conn);
-            delCmd.Parameters.AddWithValue("@hid", habitId);
-            delCmd.Parameters.AddWithValue("@uid", userId);
-            delCmd.Parameters.AddWithValue("@day", day);
-            int affected = await delCmd.ExecuteNonQueryAsync(ct);
+            bool ownsHabit = await db.Habitudes.AnyAsync(h => h.Id == habitId && h.UtilisateurId == userId, ct);
+            if (!ownsHabit)
+                return;
 
-            if (affected == 0)
+            var existing = await db.RealisationsHabitudes
+                .FirstOrDefaultAsync(r => r.HabitudeId == habitId && r.RealiseLe == day, ct);
+
+            if (existing != null)
             {
-                await using var insertCmd = new SqlCommand(@"
-                    IF EXISTS (SELECT 1 FROM dbo.Habitudes WHERE Id = @hid AND UtilisateurId = @uid)
-                    BEGIN
-                        INSERT INTO dbo.RealisationsHabitudes (Id, HabitudeId, RealiseLe)
-                        VALUES (@id, @hid, @day);
-                    END", conn);
-                insertCmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-                insertCmd.Parameters.AddWithValue("@hid", habitId);
-                insertCmd.Parameters.AddWithValue("@uid", userId);
-                insertCmd.Parameters.AddWithValue("@day", day);
-                await insertCmd.ExecuteNonQueryAsync(ct);
+                db.RealisationsHabitudes.Remove(existing);
             }
+            else
+            {
+                db.RealisationsHabitudes.Add(new RealisationHabitudeEntity
+                {
+                    Id = Guid.NewGuid(),
+                    HabitudeId = habitId,
+                    RealiseLe = day
+                });
+            }
+
+            await db.SaveChangesAsync(ct);
         }
 
         public async Task ToggleArchiveAsync(Guid userId, Guid habitId, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                UPDATE dbo.Habitudes
-                SET EstActive = CASE WHEN EstActive = 1 THEN 0 ELSE 1 END
-                WHERE Id = @hid AND UtilisateurId = @uid;", conn);
-            cmd.Parameters.AddWithValue("@hid", habitId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var habit = await db.Habitudes.FirstOrDefaultAsync(h => h.Id == habitId && h.UtilisateurId == userId, ct);
+            if (habit == null)
+                return;
+
+            habit.EstActive = !habit.EstActive;
+            await db.SaveChangesAsync(ct);
         }
 
         public async Task DeleteHabitAsync(Guid userId, Guid habitId, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                DELETE FROM dbo.Habitudes
-                WHERE Id = @hid AND UtilisateurId = @uid;", conn);
-            cmd.Parameters.AddWithValue("@hid", habitId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var habit = await db.Habitudes.FirstOrDefaultAsync(h => h.Id == habitId && h.UtilisateurId == userId, ct);
+            if (habit == null)
+                return;
+
+            db.Habitudes.Remove(habit);
+            await db.SaveChangesAsync(ct);
         }
     }
 }

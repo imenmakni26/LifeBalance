@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LifeBalance.Avalonia.Data;
 using LifeBalance.Avalonia.Models;
-using System.Data.SqlClient;
+using LifeBalance.Avalonia.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace LifeBalance.Avalonia.Services
 {
@@ -17,38 +19,29 @@ namespace LifeBalance.Avalonia.Services
 
     public sealed class CategoryService : ICategoryService
     {
-        private readonly ISqlConnectionFactory _connectionFactory;
+        private readonly ILifeBalanceDbContextFactory _dbFactory;
 
-        public CategoryService(ISqlConnectionFactory connectionFactory)
+        public CategoryService(ILifeBalanceDbContextFactory dbFactory)
         {
-            _connectionFactory = connectionFactory;
+            _dbFactory = dbFactory;
         }
 
         public async Task<List<CategoryModel>> GetCategoriesAsync(Guid userId, int? typeFilter = null, CancellationToken ct = default)
         {
-            var list = new List<CategoryModel>();
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                SELECT Id, UtilisateurId, Nom, TypeCategorie
-                FROM dbo.Categories
-                WHERE UtilisateurId = @uid AND (@type IS NULL OR TypeCategorie = @type)
-                ORDER BY TypeCategorie, Nom;", conn);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.Parameters.AddWithValue("@type", (object)typeFilter ?? DBNull.Value);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
-            {
-                list.Add(new CategoryModel
+            return await db.Categories.AsNoTracking()
+                .Where(c => c.UtilisateurId == userId && (!typeFilter.HasValue || c.TypeCategorie == typeFilter.Value))
+                .OrderBy(c => c.TypeCategorie)
+                .ThenBy(c => c.Nom)
+                .Select(c => new CategoryModel
                 {
-                    Id = reader.GetGuid(0),
-                    UserId = reader.GetGuid(1),
-                    Name = reader.GetString(2),
-                    TypeValue = reader.GetInt32(3)
-                });
-            }
-
-            return list;
+                    Id = c.Id,
+                    UserId = c.UtilisateurId,
+                    Name = c.Nom,
+                    TypeValue = c.TypeCategorie
+                })
+                .ToListAsync(ct);
         }
 
         public async Task<(bool Added, string Message)> AddCategoryAsync(Guid userId, string name, int type, CancellationToken ct = default)
@@ -57,30 +50,21 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(trimmed))
                 return (false, "Veuillez saisir un nom de catégorie.");
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using (var checkCmd = new SqlCommand(@"
-                SELECT COUNT(1)
-                FROM dbo.Categories
-                WHERE UtilisateurId = @uid AND Nom = @nom AND TypeCategorie = @type;", conn))
-            {
-                checkCmd.Parameters.AddWithValue("@uid", userId);
-                checkCmd.Parameters.AddWithValue("@nom", trimmed);
-                checkCmd.Parameters.AddWithValue("@type", type);
-                if (Convert.ToInt32(await checkCmd.ExecuteScalarAsync(ct)) > 0)
-                    return (false, "Cette catégorie existe déjà pour ce type.");
-            }
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            bool exists = await db.Categories.AnyAsync(
+                c => c.UtilisateurId == userId && c.Nom == trimmed && c.TypeCategorie == type, ct);
 
-            await using (var insertCmd = new SqlCommand(@"
-                INSERT INTO dbo.Categories (Id, UtilisateurId, Nom, TypeCategorie)
-                VALUES (@id, @uid, @nom, @type);", conn))
-            {
-                insertCmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-                insertCmd.Parameters.AddWithValue("@uid", userId);
-                insertCmd.Parameters.AddWithValue("@nom", trimmed);
-                insertCmd.Parameters.AddWithValue("@type", type);
-                await insertCmd.ExecuteNonQueryAsync(ct);
-            }
+            if (exists)
+                return (false, "Cette catégorie existe déjà pour ce type.");
 
+            db.Categories.Add(new CategorieEntity
+            {
+                Id = Guid.NewGuid(),
+                UtilisateurId = userId,
+                Nom = trimmed,
+                TypeCategorie = type
+            });
+            await db.SaveChangesAsync(ct);
             return (true, "Catégorie ajoutée.");
         }
 
@@ -88,16 +72,17 @@ namespace LifeBalance.Avalonia.Services
         {
             try
             {
-                await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-                await using var cmd = new SqlCommand(@"
-                    DELETE FROM dbo.Categories
-                    WHERE Id = @id AND UtilisateurId = @uid;", conn);
-                cmd.Parameters.AddWithValue("@id", categoryId);
-                cmd.Parameters.AddWithValue("@uid", userId);
-                await cmd.ExecuteNonQueryAsync(ct);
+                await using var db = await _dbFactory.CreateDbContextAsync(ct);
+                var category = await db.Categories
+                    .FirstOrDefaultAsync(c => c.Id == categoryId && c.UtilisateurId == userId, ct);
+                if (category == null)
+                    return (false, "Catégorie introuvable.");
+
+                db.Categories.Remove(category);
+                await db.SaveChangesAsync(ct);
                 return (true, "Catégorie supprimée.");
             }
-            catch (SqlException)
+            catch (DbUpdateException)
             {
                 return (false, "Impossible de supprimer : cette catégorie est utilisée par des transactions, budgets ou paiements.");
             }

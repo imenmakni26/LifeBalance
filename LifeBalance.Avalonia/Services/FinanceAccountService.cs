@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LifeBalance.Avalonia.Data;
 using LifeBalance.Avalonia.Models;
-using System.Data.SqlClient;
+using LifeBalance.Avalonia.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace LifeBalance.Avalonia.Services
 {
@@ -18,45 +20,35 @@ namespace LifeBalance.Avalonia.Services
 
     public sealed class FinanceAccountService : IFinanceAccountService
     {
-        private readonly ISqlConnectionFactory _connectionFactory;
+        private readonly ILifeBalanceDbContextFactory _dbFactory;
 
-        public FinanceAccountService(ISqlConnectionFactory connectionFactory)
+        public FinanceAccountService(ILifeBalanceDbContextFactory dbFactory)
         {
-            _connectionFactory = connectionFactory;
+            _dbFactory = dbFactory;
         }
 
         public async Task<List<FinancialAccountModel>> GetAccountsAsync(Guid userId, bool activeOnly = false, CancellationToken ct = default)
         {
-            var list = new List<FinancialAccountModel>();
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                SELECT cf.Id, cf.UtilisateurId, cf.Nom, cf.TypeCompte, cf.SoldeInitial, cf.Devise, cf.EstArchive,
-                       cf.SoldeInitial + COALESCE(SUM(CASE WHEN tr.Type = 0 THEN tr.Montant WHEN tr.Type = 1 THEN -tr.Montant ELSE 0 END), 0) AS SoldeActuel
-                FROM dbo.ComptesFinanciers cf
-                LEFT JOIN dbo.TransactionsFinancieres tr ON tr.CompteFinancierId = cf.Id
-                WHERE cf.UtilisateurId = @uid AND (@activeOnly = 0 OR cf.EstArchive = 0)
-                GROUP BY cf.Id, cf.UtilisateurId, cf.Nom, cf.TypeCompte, cf.SoldeInitial, cf.Devise, cf.EstArchive
-                ORDER BY cf.EstArchive, cf.Nom;", conn);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.Parameters.AddWithValue("@activeOnly", activeOnly ? 1 : 0);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
-            {
-                list.Add(new FinancialAccountModel
+            return await db.ComptesFinanciers.AsNoTracking()
+                .Where(c => c.UtilisateurId == userId && (!activeOnly || !c.EstArchive))
+                .OrderBy(c => c.EstArchive)
+                .ThenBy(c => c.Nom)
+                .Select(c => new FinancialAccountModel
                 {
-                    Id = reader.GetGuid(0),
-                    UserId = reader.GetGuid(1),
-                    Name = reader.GetString(2),
-                    TypeValue = reader.GetInt32(3),
-                    InitialBalance = reader.GetDecimal(4),
-                    Currency = reader.GetString(5),
-                    IsArchived = reader.GetBoolean(6),
-                    CurrentBalance = reader.GetDecimal(7)
-                });
-            }
-
-            return list;
+                    Id = c.Id,
+                    UserId = c.UtilisateurId,
+                    Name = c.Nom,
+                    TypeValue = c.TypeCompte,
+                    InitialBalance = c.SoldeInitial,
+                    Currency = c.Devise,
+                    IsArchived = c.EstArchive,
+                    CurrentBalance = c.SoldeInitial + (c.TransactionsFinancieres
+                        .Select(tr => (decimal?)(tr.Type == 0 ? tr.Montant : -tr.Montant))
+                        .Sum() ?? 0m)
+                })
+                .ToListAsync(ct);
         }
 
         public async Task AddAccountAsync(Guid userId, string name, int type, decimal initialBalance, string currency = "TND", CancellationToken ct = default)
@@ -68,40 +60,42 @@ namespace LifeBalance.Avalonia.Services
             if (normCurrency.Length > 3)
                 normCurrency = normCurrency.Substring(0, 3);
 
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                INSERT INTO dbo.ComptesFinanciers (Id, UtilisateurId, Nom, TypeCompte, SoldeInitial, Devise, EstArchive)
-                VALUES (@id, @uid, @nom, @type, @solde, @devise, 0);", conn);
-            cmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.Parameters.AddWithValue("@nom", name.Trim());
-            cmd.Parameters.AddWithValue("@type", type);
-            cmd.Parameters.AddWithValue("@solde", initialBalance);
-            cmd.Parameters.AddWithValue("@devise", normCurrency);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            db.ComptesFinanciers.Add(new CompteFinancierEntity
+            {
+                Id = Guid.NewGuid(),
+                UtilisateurId = userId,
+                Nom = name.Trim(),
+                TypeCompte = type,
+                SoldeInitial = initialBalance,
+                Devise = normCurrency,
+                EstArchive = false
+            });
+            await db.SaveChangesAsync(ct);
         }
 
         public async Task ToggleArchiveAsync(Guid userId, Guid accountId, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                UPDATE dbo.ComptesFinanciers
-                SET EstArchive = CASE WHEN EstArchive = 1 THEN 0 ELSE 1 END
-                WHERE Id = @id AND UtilisateurId = @uid;", conn);
-            cmd.Parameters.AddWithValue("@id", accountId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var account = await db.ComptesFinanciers
+                .FirstOrDefaultAsync(c => c.Id == accountId && c.UtilisateurId == userId, ct);
+            if (account == null)
+                return;
+
+            account.EstArchive = !account.EstArchive;
+            await db.SaveChangesAsync(ct);
         }
 
         public async Task DeleteAccountAsync(Guid userId, Guid accountId, CancellationToken ct = default)
         {
-            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            await using var cmd = new SqlCommand(@"
-                DELETE FROM dbo.ComptesFinanciers
-                WHERE Id = @id AND UtilisateurId = @uid;", conn);
-            cmd.Parameters.AddWithValue("@id", accountId);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var account = await db.ComptesFinanciers
+                .FirstOrDefaultAsync(c => c.Id == accountId && c.UtilisateurId == userId, ct);
+            if (account == null)
+                return;
+
+            db.ComptesFinanciers.Remove(account);
+            await db.SaveChangesAsync(ct);
         }
     }
 }
