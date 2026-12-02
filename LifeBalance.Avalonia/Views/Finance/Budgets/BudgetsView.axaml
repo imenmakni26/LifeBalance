@@ -115,18 +115,17 @@
                 </StackPanel>
               </Grid>
 
-              <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Spacing="5" Margin="0,0,8,0">
+              <StackPanel Spacing="10">
+                <StackPanel Spacing="5">
                   <TextBlock Text="Échéance (optionnelle)" Classes="label" />
-                  <DatePicker SelectedDate="{Binding SavingsDeadline}" HorizontalAlignment="Stretch" />
+                  <DatePicker SelectedDate="{Binding SavingsDeadline}" HorizontalAlignment="Left" />
                 </StackPanel>
 
-                <Button Grid.Column="1"
-                        Content="+ Objectif"
+                <Button Content="+ Objectif"
                         Classes="success"
                         Command="{Binding AddSavingsGoalCommand}"
-                        VerticalAlignment="Bottom" />
-              </Grid>
+                        HorizontalAlignment="Right" />
+              </StackPanel>
             </StackPanel>
           </Border>
 

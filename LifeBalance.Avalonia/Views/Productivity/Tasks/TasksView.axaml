@@ -65,13 +65,13 @@
         <!-- Responsive Task Creation / Edit Bar -->
         <Border Classes="inputCard">
           <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="2*,1*,1.2*,1.2*">
+            <Grid ColumnDefinitions="2.5*,1*">
               <StackPanel Spacing="5" Margin="0,0,10,0">
                 <TextBlock Text="Titre de la tâche" Classes="label" />
                 <TextBox Text="{Binding TaskTitle}" Watermark="Ex. Préparer la présentation System Design" />
               </StackPanel>
 
-              <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,10,0">
+              <StackPanel Grid.Column="1" Spacing="5">
                 <TextBlock Text="Priorité" Classes="label" />
                 <ComboBox SelectedIndex="{Binding SelectedPriority}" HorizontalAlignment="Stretch">
                   <ComboBoxItem Content="0 - Basse" />
@@ -79,13 +79,15 @@
                   <ComboBoxItem Content="2 - Haute" />
                 </ComboBox>
               </StackPanel>
+            </Grid>
 
-              <StackPanel Grid.Column="2" Spacing="5" Margin="0,0,10,0">
+            <Grid ColumnDefinitions="Auto,*">
+              <StackPanel Spacing="5" Margin="0,0,12,0">
                 <TextBlock Text="Échéance" Classes="label" />
-                <DatePicker SelectedDate="{Binding TaskDueDate}" HorizontalAlignment="Stretch" />
+                <DatePicker SelectedDate="{Binding TaskDueDate}" HorizontalAlignment="Left" />
               </StackPanel>
 
-              <StackPanel Grid.Column="3" Spacing="5">
+              <StackPanel Grid.Column="1" Spacing="5">
                 <TextBlock Text="Objectif lié (optionnel)" Classes="label" />
                 <ComboBox ItemsSource="{Binding AvailableGoals}"
                           SelectedItem="{Binding SelectedGoal}"

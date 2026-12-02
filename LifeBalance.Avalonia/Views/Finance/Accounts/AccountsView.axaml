@@ -12,37 +12,40 @@
       </StackPanel>
 
       <Border Classes="inputCard">
-        <StackPanel Spacing="8">
-          <Grid ColumnDefinitions="2*,1.3*,1.2*,0.8*,Auto">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="1.6*,1.2*">
             <StackPanel Spacing="5" Margin="0,0,10,0">
               <TextBlock Text="Nom du compte" Classes="label" />
               <TextBox Text="{Binding AccountName}" Watermark="Ex. Compte courant" />
             </StackPanel>
 
-            <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,10,0">
+            <StackPanel Grid.Column="1" Spacing="5">
               <TextBlock Text="Type de compte" Classes="label" />
-              <ComboBox SelectedIndex="{Binding SelectedAccountType}">
+              <ComboBox SelectedIndex="{Binding SelectedAccountType}" HorizontalAlignment="Stretch">
                 <ComboBoxItem Content="0 - Courant" />
                 <ComboBoxItem Content="1 - Espèces" />
                 <ComboBoxItem Content="2 - Épargne" />
               </ComboBox>
             </StackPanel>
+          </Grid>
 
-            <StackPanel Grid.Column="2" Spacing="5" Margin="0,0,10,0">
+          <Grid ColumnDefinitions="1.4*,0.8*,Auto">
+            <StackPanel Spacing="5" Margin="0,0,10,0">
               <TextBlock Text="Solde initial" Classes="label" />
               <NumericUpDown Value="{Binding InitialBalance}"
                              Minimum="-999999999"
                              Maximum="999999999"
                              Increment="10"
-                             FormatString="N3" />
+                             FormatString="N3"
+                             HorizontalAlignment="Stretch" />
             </StackPanel>
 
-            <StackPanel Grid.Column="3" Spacing="5" Margin="0,0,10,0">
+            <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,10,0">
               <TextBlock Text="Devise" Classes="label" />
               <TextBox Text="{Binding Currency}" MaxLength="3" />
             </StackPanel>
 
-            <Button Grid.Column="4"
+            <Button Grid.Column="2"
                     Content="+ Créer compte"
                     Classes="primary"
                     Command="{Binding AddAccountCommand}"

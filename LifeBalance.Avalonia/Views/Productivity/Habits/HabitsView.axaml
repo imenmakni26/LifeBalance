@@ -45,11 +45,19 @@
       <Border Classes="card">
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="2*,1*,1.8*,1*,Auto">
-            <TextBlock Text="Habitude" Classes="label" />
-            <TextBlock Grid.Column="1" Text="Fréquence" Classes="label" />
-            <TextBlock Grid.Column="2" Text="L   M   M   J   V   S   D" Classes="label" />
-            <TextBlock Grid.Column="3" Text="Série &amp; total" Classes="label" />
-            <TextBlock Grid.Column="4" Text="Actions" Classes="label" />
+            <TextBlock Text="Habitude" Classes="label" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="Fréquence" Classes="label" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <TextBlock Text="L" Width="18" TextAlignment="Center" Classes="label" />
+              <TextBlock Text="M" Width="18" TextAlignment="Center" Classes="label" />
+              <TextBlock Text="M" Width="18" TextAlignment="Center" Classes="label" />
+              <TextBlock Text="J" Width="18" TextAlignment="Center" Classes="label" />
+              <TextBlock Text="V" Width="18" TextAlignment="Center" Classes="label" />
+              <TextBlock Text="S" Width="18" TextAlignment="Center" Classes="label" />
+              <TextBlock Text="D" Width="18" TextAlignment="Center" Classes="label" />
+            </StackPanel>
+            <TextBlock Grid.Column="3" Text="Série &amp; total" Classes="label" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="4" Text="Actions" Classes="label" VerticalAlignment="Center" />
           </Grid>
 
           <TextBlock Text="Aucune habitude enregistrée."
