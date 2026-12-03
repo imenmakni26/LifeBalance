@@ -16,6 +16,8 @@ namespace LifeBalance.Avalonia.Services
         Task AddGoalAsync(Guid userId, string name, string description, DateTime? targetDate, CancellationToken ct = default);
         Task UpdateStatusAsync(Guid userId, Guid goalId, int status, CancellationToken ct = default);
         Task DeleteGoalAsync(Guid userId, Guid goalId, CancellationToken ct = default);
+        Task<List<GoalTaskLinkItem>> GetTasksForGoalAsync(Guid userId, Guid goalId, CancellationToken ct = default);
+        Task SetTaskGoalLinkAsync(Guid userId, Guid goalId, Guid taskId, bool isLinked, CancellationToken ct = default);
     }
 
     public sealed class PersonalGoalService : IPersonalGoalService
@@ -90,6 +92,66 @@ namespace LifeBalance.Avalonia.Services
             db.TachesObjectifs.RemoveRange(goal.TachesObjectifs);
             db.ObjectifsPersonnels.Remove(goal);
             await db.SaveChangesAsync(ct);
+        }
+
+        public async Task<List<GoalTaskLinkItem>> GetTasksForGoalAsync(Guid userId, Guid goalId, CancellationToken ct = default)
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+            var linkedTaskIds = await db.TachesObjectifs.AsNoTracking()
+                .Where(to => to.ObjectifId == goalId && to.ObjectifPersonnel.UtilisateurId == userId)
+                .Select(to => to.TacheId)
+                .ToListAsync(ct);
+
+            var linkedSet = linkedTaskIds.ToHashSet();
+
+            var tasks = await db.Taches.AsNoTracking()
+                .Where(t => t.ColonneTaches.TableauTaches.UtilisateurId == userId)
+                .OrderBy(t => t.ColonneTaches.Position)
+                .ThenBy(t => t.Titre)
+                .Select(t => new
+                {
+                    t.Id,
+                    t.Titre,
+                    ColumnName = t.ColonneTaches.Nom
+                })
+                .ToListAsync(ct);
+
+            return tasks.Select(t => new GoalTaskLinkItem
+            {
+                TaskId = t.Id,
+                Title = t.Titre,
+                ColumnName = t.ColumnName,
+                IsLinked = linkedSet.Contains(t.Id)
+            }).ToList();
+        }
+
+        public async Task SetTaskGoalLinkAsync(Guid userId, Guid goalId, Guid taskId, bool isLinked, CancellationToken ct = default)
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+            bool ownsGoal = await db.ObjectifsPersonnels.AnyAsync(g => g.Id == goalId && g.UtilisateurId == userId, ct);
+            bool ownsTask = await db.Taches.AnyAsync(t => t.Id == taskId && t.ColonneTaches.TableauTaches.UtilisateurId == userId, ct);
+            if (!ownsGoal || !ownsTask)
+                return;
+
+            var existing = await db.TachesObjectifs
+                .FirstOrDefaultAsync(to => to.ObjectifId == goalId && to.TacheId == taskId, ct);
+
+            if (isLinked && existing == null)
+            {
+                db.TachesObjectifs.Add(new TacheObjectifEntity
+                {
+                    ObjectifId = goalId,
+                    TacheId = taskId
+                });
+                await db.SaveChangesAsync(ct);
+            }
+            else if (!isLinked && existing != null)
+            {
+                db.TachesObjectifs.Remove(existing);
+                await db.SaveChangesAsync(ct);
+            }
         }
     }
 }

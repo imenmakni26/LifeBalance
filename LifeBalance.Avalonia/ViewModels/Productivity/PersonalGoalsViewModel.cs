@@ -14,6 +14,8 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
         private string _goalName = string.Empty;
         private string _goalDescription = string.Empty;
         private DateTimeOffset? _targetDate;
+        private PersonalGoalModel _managingGoal;
+        private bool _isManageTasksVisible;
 
         public PersonalGoalsViewModel()
             : this(AppServices.PersonalGoals, AppServices.Session)
@@ -30,13 +32,19 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             MarkCompletedCommand = new AsyncRelayCommand<PersonalGoalModel>(g => UpdateStatusAsync(g, 1));
             MarkInProgressCommand = new AsyncRelayCommand<PersonalGoalModel>(g => UpdateStatusAsync(g, 0));
             DeleteGoalCommand = new AsyncRelayCommand<PersonalGoalModel>(DeleteGoalAsync);
+            OpenManageTasksCommand = new AsyncRelayCommand<PersonalGoalModel>(OpenManageTasksAsync);
+            CloseManageTasksCommand = new RelayCommand(CloseManageTasks);
+            ToggleTaskLinkCommand = new AsyncRelayCommand<GoalTaskLinkItem>(ToggleTaskLinkAsync);
         }
 
         public ObservableCollection<PersonalGoalModel> Goals { get; } = new ObservableCollection<PersonalGoalModel>();
+        public ObservableCollection<GoalTaskLinkItem> GoalTaskItems { get; } = new ObservableCollection<GoalTaskLinkItem>();
 
         public string GoalName { get => _goalName; set => SetProperty(ref _goalName, value); }
         public string GoalDescription { get => _goalDescription; set => SetProperty(ref _goalDescription, value); }
         public DateTimeOffset? TargetDate { get => _targetDate; set => SetProperty(ref _targetDate, value); }
+        public PersonalGoalModel ManagingGoal { get => _managingGoal; private set => SetProperty(ref _managingGoal, value); }
+        public bool IsManageTasksVisible { get => _isManageTasksVisible; private set => SetProperty(ref _isManageTasksVisible, value); }
         public bool HasNoGoals => Goals.Count == 0;
 
         public AsyncRelayCommand RefreshCommand { get; }
@@ -44,6 +52,9 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
         public AsyncRelayCommand<PersonalGoalModel> MarkCompletedCommand { get; }
         public AsyncRelayCommand<PersonalGoalModel> MarkInProgressCommand { get; }
         public AsyncRelayCommand<PersonalGoalModel> DeleteGoalCommand { get; }
+        public AsyncRelayCommand<PersonalGoalModel> OpenManageTasksCommand { get; }
+        public RelayCommand CloseManageTasksCommand { get; }
+        public AsyncRelayCommand<GoalTaskLinkItem> ToggleTaskLinkCommand { get; }
 
         public async Task LoadAsync()
         {
@@ -95,6 +106,29 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
         {
             if (goal == null) return;
             await _goalService.DeleteGoalAsync(_sessionService.UserId, goal.Id);
+            await LoadAsync();
+        }
+
+        private async Task OpenManageTasksAsync(PersonalGoalModel goal)
+        {
+            if (goal == null) return;
+            ManagingGoal = goal;
+            var items = await _goalService.GetTasksForGoalAsync(_sessionService.UserId, goal.Id);
+            GoalTaskItems.Clear();
+            foreach (var item in items) GoalTaskItems.Add(item);
+            IsManageTasksVisible = true;
+        }
+
+        private void CloseManageTasks()
+        {
+            IsManageTasksVisible = false;
+            ManagingGoal = null;
+        }
+
+        private async Task ToggleTaskLinkAsync(GoalTaskLinkItem item)
+        {
+            if (item == null || ManagingGoal == null) return;
+            await _goalService.SetTaskGoalLinkAsync(_sessionService.UserId, ManagingGoal.Id, item.TaskId, item.IsLinked);
             await LoadAsync();
         }
     }

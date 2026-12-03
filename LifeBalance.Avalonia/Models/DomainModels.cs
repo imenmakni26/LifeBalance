@@ -220,6 +220,14 @@ namespace LifeBalance.Avalonia.Models
         public int LinkedTasksCount { get; set; }
     }
 
+    public sealed class GoalTaskLinkItem
+    {
+        public Guid TaskId { get; set; }
+        public string Title { get; set; }
+        public string ColumnName { get; set; }
+        public bool IsLinked { get; set; }
+    }
+
     public sealed class HabitModel
     {
         public Guid Id { get; set; }
