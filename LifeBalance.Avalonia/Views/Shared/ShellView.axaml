@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="LifeBalance.Avalonia.Views.Shared.ShellView">
+  <Grid>
   <Grid ColumnDefinitions="235,*">
     <!-- Dark Navy Sidebar matching design reference -->
     <Border Grid.Column="0" Classes="sidebar">
@@ -114,9 +115,12 @@
 
         <!-- User Profile & Logout -->
         <StackPanel Grid.Row="2" Spacing="10" Margin="0,12,0,0">
-          <Border Background="{StaticResource SidebarSurface}"
-                  CornerRadius="10"
-                  Padding="12,10">
+          <Button x:Name="ProfileButton"
+                  Classes="nav"
+                  Padding="10,8"
+                  MinHeight="48"
+                  Click="ProfileButton_Click"
+                  ToolTip.Tip="Modifier mon profil">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Border Width="30" Height="30" CornerRadius="15" Background="#14B8A6">
                 <TextBlock x:Name="UserInitialsText"
@@ -139,7 +143,7 @@
                            FontSize="10" />
               </StackPanel>
             </StackPanel>
-          </Border>
+          </Button>
           <Button x:Name="LogoutButton"
                   Content="Déconnexion"
                   Classes="danger"
@@ -151,5 +155,33 @@
     </Border>
 
     <ContentControl x:Name="PageContent" Grid.Column="1" Margin="24" />
+  </Grid>
+
+  <!-- Logout Confirmation Modal -->
+  <Border x:Name="LogoutConfirmOverlay"
+          IsVisible="False"
+          Background="#800F172A">
+    <Border Classes="card"
+            Width="400"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Padding="24">
+      <StackPanel Spacing="16">
+        <TextBlock Text="Confirmation de déconnexion" Classes="h2" />
+        <TextBlock Text="Êtes-vous sûr de vouloir vous déconnecter de votre session ?"
+                   Classes="muted"
+                   TextWrapping="Wrap"
+                   LineHeight="20" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+          <Button Content="Annuler"
+                  Classes="ghost"
+                  Click="CancelLogout_Click" />
+          <Button Content="Se déconnecter"
+                  Classes="danger"
+                  Click="ConfirmLogout_Click" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Border>
   </Grid>
 </UserControl>

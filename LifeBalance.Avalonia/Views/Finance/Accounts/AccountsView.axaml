@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:LifeBalance.Avalonia.Converters"
              x:Class="LifeBalance.Avalonia.Views.Finance.Accounts.AccountsView"
              x:Name="AccountsRoot">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
@@ -61,15 +62,17 @@
 
       <Border Classes="card">
         <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="1.8*,1*,1*,1*,0.7*,0.8*,Auto">
-            <TextBlock Text="Nom" Classes="label" />
-            <TextBlock Grid.Column="1" Text="Type" Classes="label" />
-            <TextBlock Grid.Column="2" Text="Solde initial" Classes="label" />
-            <TextBlock Grid.Column="3" Text="Solde actuel" Classes="label" />
-            <TextBlock Grid.Column="4" Text="Devise" Classes="label" />
-            <TextBlock Grid.Column="5" Text="Statut" Classes="label" />
-            <TextBlock Grid.Column="6" Text="Actions" Classes="label" />
-          </Grid>
+          <Border Padding="6,4">
+            <Grid ColumnDefinitions="1.8*,1*,1*,1*,0.7*,0.8*,155">
+              <TextBlock Text="Nom" Classes="label" />
+              <TextBlock Grid.Column="1" Text="Type" Classes="label" />
+              <TextBlock Grid.Column="2" Text="Solde initial" Classes="label" />
+              <TextBlock Grid.Column="3" Text="Solde actuel" Classes="label" />
+              <TextBlock Grid.Column="4" Text="Devise" Classes="label" />
+              <TextBlock Grid.Column="5" Text="Statut" Classes="label" />
+              <TextBlock Grid.Column="6" Text="Actions" Classes="label" />
+            </Grid>
+          </Border>
 
           <TextBlock Text="Aucun compte enregistré."
                      Classes="emptyState"
@@ -79,9 +82,19 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Border Classes="listRow">
-                  <Grid ColumnDefinitions="1.8*,1*,1*,1*,0.7*,0.8*,Auto">
+                  <Grid ColumnDefinitions="1.8*,1*,1*,1*,0.7*,0.8*,155">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding TypeLabel}" Classes="muted" VerticalAlignment="Center" />
+                    <Border Grid.Column="1"
+                            Background="{Binding TypeValue, Converter={x:Static conv:AccountTypeBackgroundConverter.Instance}}"
+                            CornerRadius="6"
+                            Padding="8,3"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="{Binding TypeLabel}"
+                                 FontSize="11"
+                                 Foreground="{Binding TypeValue, Converter={x:Static conv:AccountTypeForegroundConverter.Instance}}"
+                                 FontWeight="SemiBold" />
+                    </Border>
                     <TextBlock Grid.Column="2" Text="{Binding InitialBalance, StringFormat='{}{0:N3}'}" Classes="muted" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="3" Text="{Binding CurrentBalance, StringFormat='{}{0:N3}'}" FontWeight="Bold" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="4" Text="{Binding Currency}" Classes="muted" VerticalAlignment="Center" />

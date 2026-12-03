@@ -158,10 +158,16 @@
                               Classes="small ghost"
                               Command="{Binding #TransactionsRoot.DataContext.SelectTransactionCommand}"
                               CommandParameter="{Binding}" />
-                      <Button Content="Supprimer"
-                              Classes="small danger"
+                      <Button Classes="small danger"
                               Command="{Binding #TransactionsRoot.DataContext.DeleteTransactionCommand}"
-                              CommandParameter="{Binding}" />
+                              CommandParameter="{Binding}"
+                              ToolTip.Tip="Supprimer cette transaction">
+                        <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                              Fill="{StaticResource AccentRouge}"
+                              Width="13"
+                              Height="13"
+                              Stretch="Uniform" />
+                      </Button>
                     </StackPanel>
                   </Grid>
                 </Border>

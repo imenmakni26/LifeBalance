@@ -27,6 +27,7 @@ namespace LifeBalance.Avalonia.Services
     {
         Task<AuthResult> LoginAsync(string identifier, string password, CancellationToken ct = default);
         Task<AuthResult> RegisterAsync(string userName, string email, string password, string confirmPassword, CancellationToken ct = default);
+        Task<AuthResult> UpdateProfileAsync(Guid userId, string userName, string email, string newPassword = null, CancellationToken ct = default);
     }
 
     /// <summary>
@@ -147,6 +148,58 @@ namespace LifeBalance.Avalonia.Services
                 UserName = entity.NomUtilisateur,
                 Email = entity.Email
             }, "Compte créé avec succès. Vous pouvez maintenant vous connecter.");
+        }
+
+        public async Task<AuthResult> UpdateProfileAsync(
+            Guid userId,
+            string userName,
+            string email,
+            string newPassword = null,
+            CancellationToken ct = default)
+        {
+            string trimmedName = userName?.Trim() ?? string.Empty;
+            string trimmedEmail = email?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(trimmedName) || string.IsNullOrWhiteSpace(trimmedEmail))
+                return AuthResult.Fail("Le nom d'utilisateur et l'e-mail sont obligatoires.");
+
+            if (!string.IsNullOrEmpty(newPassword) && newPassword.Length < 6)
+                return AuthResult.Fail("Le nouveau mot de passe doit contenir au moins 6 caractères.");
+
+            string normalizedName = trimmedName.ToUpperInvariant();
+            string normalizedEmail = trimmedEmail.ToUpperInvariant();
+
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+            var user = await db.Utilisateurs.FirstOrDefaultAsync(u => u.Id == userId, ct);
+            if (user == null)
+                return AuthResult.Fail("Utilisateur introuvable.");
+
+            bool conflict = await db.Utilisateurs.AnyAsync(
+                u => u.Id != userId && (u.NomUtilisateurNormalise == normalizedName || u.EmailNormalise == normalizedEmail), ct);
+            if (conflict)
+                return AuthResult.Fail("Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé.");
+
+            user.NomUtilisateur = trimmedName;
+            user.NomUtilisateurNormalise = normalizedName;
+            user.Email = trimmedEmail;
+            user.EmailNormalise = normalizedEmail;
+
+            if (!string.IsNullOrEmpty(newPassword))
+            {
+                string salt = Guid.NewGuid().ToString("N");
+                user.JetonsSecurite = salt;
+                user.HashMotDePasse = HashPassword(newPassword, salt);
+            }
+
+            await db.SaveChangesAsync(ct);
+
+            return AuthResult.Ok(new UserAccount
+            {
+                Id = user.Id,
+                UserName = user.NomUtilisateur,
+                Email = user.Email
+            }, "Profil mis à jour avec succès.");
         }
 
         public static string HashPassword(string password, string salt)

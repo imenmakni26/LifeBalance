@@ -2,6 +2,7 @@ using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using LifeBalance.Avalonia.ViewModels;
+using LifeBalance.Avalonia.ViewModels.Auth;
 using LifeBalance.Avalonia.ViewModels.Dashboard;
 using LifeBalance.Avalonia.ViewModels.Finance;
 using LifeBalance.Avalonia.ViewModels.Productivity;
@@ -14,6 +15,7 @@ using LifeBalance.Avalonia.Views.Finance.Transactions;
 using LifeBalance.Avalonia.Views.Productivity.Goals;
 using LifeBalance.Avalonia.Views.Productivity.Habits;
 using LifeBalance.Avalonia.Views.Productivity.Tasks;
+using LifeBalance.Avalonia.Views.Profile;
 
 namespace LifeBalance.Avalonia.Views.Shared
 {
@@ -54,6 +56,7 @@ namespace LifeBalance.Avalonia.Views.Shared
             PlannedPaymentsButton.Classes.Remove("active");
             BudgetsButton.Classes.Remove("active");
             CategoriesButton.Classes.Remove("active");
+            ProfileButton.Classes.Remove("active");
         }
 
         private void ShowDashboard()
@@ -121,8 +124,26 @@ namespace LifeBalance.Avalonia.Views.Shared
             _ = vm.LoadAsync();
         }
 
+        private void ProfileButton_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = new ProfileViewModel();
+            vm.ProfileUpdated += (_, _) => UpdateUserBadge();
+            ShowPage(new ProfileView { DataContext = vm }, ProfileButton);
+        }
+
         private void LogoutButton_Click(object sender, RoutedEventArgs e)
         {
+            LogoutConfirmOverlay.IsVisible = true;
+        }
+
+        private void CancelLogout_Click(object sender, RoutedEventArgs e)
+        {
+            LogoutConfirmOverlay.IsVisible = false;
+        }
+
+        private void ConfirmLogout_Click(object sender, RoutedEventArgs e)
+        {
+            LogoutConfirmOverlay.IsVisible = false;
             LogoutRequested?.Invoke(this, EventArgs.Empty);
         }
     }

@@ -30,6 +30,32 @@ namespace LifeBalance.Avalonia.Services
         {
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
+            bool hasAny = await db.Categories.AnyAsync(c => c.UtilisateurId == userId, ct);
+            if (!hasAny)
+            {
+                (string Name, int Type)[] defaults =
+                {
+                    ("Salaire", 0),
+                    ("Alimentation", 1),
+                    ("Logement", 1),
+                    ("Transport", 1),
+                    ("Services", 1),
+                    ("Travail", 2)
+                };
+
+                foreach (var d in defaults)
+                {
+                    db.Categories.Add(new CategorieEntity
+                    {
+                        Id = Guid.NewGuid(),
+                        UtilisateurId = userId,
+                        Nom = d.Name,
+                        TypeCategorie = d.Type
+                    });
+                }
+                await db.SaveChangesAsync(ct);
+            }
+
             return await db.Categories.AsNoTracking()
                 .Where(c => c.UtilisateurId == userId && (!typeFilter.HasValue || c.TypeCategorie == typeFilter.Value))
                 .OrderBy(c => c.TypeCategorie)

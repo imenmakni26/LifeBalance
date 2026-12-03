@@ -131,4 +131,76 @@ namespace LifeBalance.Avalonia.Converters
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
             throw new NotSupportedException();
     }
+
+    /// <summary>
+    /// Converts CategoryType (0=Revenu, 1=Dépense, 2=Tâche) to badge background.
+    /// </summary>
+    public sealed class CategoryTypeBackgroundConverter : IValueConverter
+    {
+        public static readonly CategoryTypeBackgroundConverter Instance = new CategoryTypeBackgroundConverter();
+
+        private static readonly IBrush IncomeBg = Brush.Parse("#D1FAE5");
+        private static readonly IBrush ExpenseBg = Brush.Parse("#FEE2E2");
+        private static readonly IBrush TaskBg = Brush.Parse("#DBEAFE");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is int t ? t switch { 0 => IncomeBg, 1 => ExpenseBg, _ => TaskBg } : TaskBg;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// Converts CategoryType (0=Revenu, 1=Dépense, 2=Tâche) to badge foreground.
+    /// </summary>
+    public sealed class CategoryTypeForegroundConverter : IValueConverter
+    {
+        public static readonly CategoryTypeForegroundConverter Instance = new CategoryTypeForegroundConverter();
+
+        private static readonly IBrush IncomeFg = Brush.Parse("#047857");
+        private static readonly IBrush ExpenseFg = Brush.Parse("#DC2626");
+        private static readonly IBrush TaskFg = Brush.Parse("#1D4ED8");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is int t ? t switch { 0 => IncomeFg, 1 => ExpenseFg, _ => TaskFg } : TaskFg;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// Converts AccountType (0=Courant, 1=Espèces, 2=Épargne) to badge background.
+    /// </summary>
+    public sealed class AccountTypeBackgroundConverter : IValueConverter
+    {
+        public static readonly AccountTypeBackgroundConverter Instance = new AccountTypeBackgroundConverter();
+
+        private static readonly IBrush CheckingBg = Brush.Parse("#CCFBF1");
+        private static readonly IBrush CashBg = Brush.Parse("#FEF3C7");
+        private static readonly IBrush SavingsBg = Brush.Parse("#DBEAFE");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is int t ? t switch { 2 => SavingsBg, 1 => CashBg, _ => CheckingBg } : CheckingBg;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// Converts AccountType (0=Courant, 1=Espèces, 2=Épargne) to badge foreground.
+    /// </summary>
+    public sealed class AccountTypeForegroundConverter : IValueConverter
+    {
+        public static readonly AccountTypeForegroundConverter Instance = new AccountTypeForegroundConverter();
+
+        private static readonly IBrush CheckingFg = Brush.Parse("#0F766E");
+        private static readonly IBrush CashFg = Brush.Parse("#B45309");
+        private static readonly IBrush SavingsFg = Brush.Parse("#1D4ED8");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is int t ? t switch { 2 => SavingsFg, 1 => CashFg, _ => CheckingFg } : CheckingFg;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
 }

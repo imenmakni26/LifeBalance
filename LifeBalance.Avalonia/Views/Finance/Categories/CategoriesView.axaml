@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:LifeBalance.Avalonia.Converters"
              x:Class="LifeBalance.Avalonia.Views.Finance.Categories.CategoriesView"
              x:Name="CategoriesRoot">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
@@ -60,9 +61,16 @@
                 <Border Classes="listRow">
                   <Grid ColumnDefinitions="2.4*,1.4*,Auto">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Border Grid.Column="1" Background="{StaticResource AccentBleuClair}" CornerRadius="6" Padding="8,3"
-                            HorizontalAlignment="Left" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding TypeLabel}" FontSize="11" Foreground="{StaticResource AccentBleu}" FontWeight="SemiBold" />
+                    <Border Grid.Column="1"
+                            Background="{Binding TypeValue, Converter={x:Static conv:CategoryTypeBackgroundConverter.Instance}}"
+                            CornerRadius="6"
+                            Padding="8,3"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="{Binding TypeLabel}"
+                                 FontSize="11"
+                                 Foreground="{Binding TypeValue, Converter={x:Static conv:CategoryTypeForegroundConverter.Instance}}"
+                                 FontWeight="SemiBold" />
                     </Border>
                     <Button Grid.Column="2"
                             Content="Supprimer"
