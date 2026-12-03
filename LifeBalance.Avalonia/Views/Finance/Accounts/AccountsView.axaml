@@ -20,14 +20,14 @@
               <TextBox Text="{Binding AccountName}" Watermark="Ex. Compte courant" />
             </StackPanel>
 
-            <StackPanel Grid.Column="1" Spacing="5">
-              <TextBlock Text="Type de compte" Classes="label" />
-              <ComboBox SelectedIndex="{Binding SelectedAccountType}" HorizontalAlignment="Stretch">
-                <ComboBoxItem Content="0 - Courant" />
-                <ComboBoxItem Content="1 - Espèces" />
-                <ComboBoxItem Content="2 - Épargne" />
-              </ComboBox>
-            </StackPanel>
+			  <StackPanel Grid.Column="1" Spacing="5">
+				  <TextBlock Text="Type de compte" Classes="label" />
+				  <ComboBox SelectedIndex="{Binding SelectedAccountType}" HorizontalAlignment="Stretch">
+					  <ComboBoxItem Content="Courant" />
+					  <ComboBoxItem Content="Espèces" />
+					  <ComboBoxItem Content="Épargne" />
+				  </ComboBox>
+			  </StackPanel>
           </Grid>
 
           <Grid ColumnDefinitions="1.4*,0.8*,Auto">
@@ -98,20 +98,38 @@
                     <TextBlock Grid.Column="2" Text="{Binding InitialBalance, StringFormat='{}{0:N3}'}" Classes="muted" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="3" Text="{Binding CurrentBalance, StringFormat='{}{0:N3}'}" FontWeight="Bold" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="4" Text="{Binding Currency}" Classes="muted" VerticalAlignment="Center" />
-                    <Border Grid.Column="5" Background="{StaticResource GrisBadge}" CornerRadius="6" Padding="8,2"
-                            HorizontalAlignment="Left" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding StatusLabel}" FontSize="11" Classes="muted" FontWeight="SemiBold" />
-                    </Border>
-                    <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                      <Button Content="Archiver"
-                              Classes="small ghost"
-                              Command="{Binding #AccountsRoot.DataContext.ToggleArchiveCommand}"
-                              CommandParameter="{Binding}" />
-                      <Button Content="Supprimer"
-                              Classes="small danger"
-                              Command="{Binding #AccountsRoot.DataContext.DeleteAccountCommand}"
-                              CommandParameter="{Binding}" />
-                    </StackPanel>
+					<Border Grid.Column="5"
+		                    Background="{Binding StatusLabel, Converter={x:Static conv:AccountStatusBackgroundConverter.Instance}}"
+		                    CornerRadius="6"
+		                    Padding="8,3"
+		                    HorizontalAlignment="Left"
+		                    VerticalAlignment="Center">
+				      <TextBlock Text="{Binding StatusLabel}"
+									 FontSize="11"
+									 Foreground="{Binding StatusLabel, Converter={x:Static conv:AccountStatusForegroundConverter.Instance}}"
+									 FontWeight="SemiBold" />
+					  </Border>
+					  <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+						  <Button Classes="small ghost"
+								  ToolTip.Tip="Archiver / Réactiver"
+								  Padding="7,5"
+								  Command="{Binding #AccountsRoot.DataContext.ToggleArchiveCommand}"
+								  CommandParameter="{Binding}">
+							  <PathIcon Width="14" Height="14"
+										Foreground="{StaticResource TextePrincipal}"
+										Data="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z" />
+						  </Button>
+
+						  <Button Classes="small danger"
+								  ToolTip.Tip="Supprimer"
+								  Padding="7,5"
+								  Command="{Binding #AccountsRoot.DataContext.DeleteAccountCommand}"
+								  CommandParameter="{Binding}">
+							  <PathIcon Width="14" Height="14"
+										Foreground="{StaticResource AccentRouge}"
+										Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+						  </Button>
+					  </StackPanel>
                   </Grid>
                 </Border>
               </DataTemplate>

@@ -1,131 +1,203 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:auth="clr-namespace:LifeBalance.Avalonia.Views.Auth"
+             xmlns:conv="clr-namespace:LifeBalance.Avalonia.Converters"
              x:Class="LifeBalance.Avalonia.Views.Auth.RegisterView">
-  <Grid ColumnDefinitions="46*,54*" Background="White">
-    <!-- Left Branding Panel -->
-    <auth:AuthBrandingPanel Grid.Column="0" />
+	<Grid ColumnDefinitions="46*,54*" Background="White">
+		<auth:AuthBrandingPanel Grid.Column="0" />
 
-    <!-- Right Registration Form -->
-    <ScrollViewer Grid.Column="1"
-                  HorizontalScrollBarVisibility="Disabled"
-                  VerticalScrollBarVisibility="Auto">
-      <Grid RowDefinitions="*,Auto,*" Margin="48,28">
-        <StackPanel Grid.Row="1"
-                    MaxWidth="400"
-                    HorizontalAlignment="Stretch"
-                    Spacing="14">
-          <StackPanel Spacing="6" Margin="0,0,0,4">
-            <TextBlock Text="Créer un compte"
-                       FontSize="28"
-                       FontWeight="Bold"
-                       Foreground="{StaticResource TextePrincipal}" />
-            <TextBlock Text="Rejoignez LifeBalance en quelques secondes"
-                       FontSize="13.5"
-                       Classes="muted" />
-          </StackPanel>
+		<ScrollViewer Grid.Column="1"
+					  HorizontalScrollBarVisibility="Disabled"
+					  VerticalScrollBarVisibility="Auto">
+			<Grid RowDefinitions="*,Auto,*" Margin="48,28">
+				<StackPanel Grid.Row="1"
+							Width="420"
+							MaxWidth="420"
+							HorizontalAlignment="Center"
+							Spacing="14">
+					<StackPanel Spacing="6" Margin="0,0,0,4">
+						<TextBlock Text="Créer un compte"
+								   FontSize="28"
+								   FontWeight="Bold"
+								   Foreground="{StaticResource TextePrincipal}" />
+						<TextBlock Text="Rejoignez LifeBalance en quelques secondes"
+								   FontSize="13.5"
+								   Classes="muted" />
+					</StackPanel>
 
-          <StackPanel Spacing="5">
-            <TextBlock Text="Nom d'utilisateur"
-                       FontSize="12.5"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource TextePrincipal}" />
-            <TextBox Text="{Binding UserName}"
-                     Watermark="Ex. yasmine.b"
-                     MinHeight="40"
-                     CornerRadius="10"
-                     Padding="12,8" />
-          </StackPanel>
+					<StackPanel Spacing="5">
+						<TextBlock Text="Nom d'utilisateur"
+								   FontSize="12.5"
+								   FontWeight="SemiBold"
+								   Foreground="{StaticResource TextePrincipal}" />
+						<TextBox Text="{Binding UserName}"
+								 Watermark="Ex. yasmine.b"
+								 Height="42"
+								 CornerRadius="10"
+								 Padding="14,0"
+								 VerticalContentAlignment="Center" />
+					</StackPanel>
 
-          <StackPanel Spacing="5">
-            <TextBlock Text="Email"
-                       FontSize="12.5"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource TextePrincipal}" />
-            <TextBox Text="{Binding Email}"
-                     Watermark="Ex. yasmine@exemple.com"
-                     MinHeight="40"
-                     CornerRadius="10"
-                     Padding="12,8" />
-          </StackPanel>
+					<StackPanel Spacing="5">
+						<TextBlock Text="Email"
+								   FontSize="12.5"
+								   FontWeight="SemiBold"
+								   Foreground="{StaticResource TextePrincipal}" />
+						<TextBox Text="{Binding Email}"
+								 Watermark="Ex. yasmine@exemple.com"
+								 Height="42"
+								 CornerRadius="10"
+								 Padding="14,0"
+								 VerticalContentAlignment="Center" />
+					</StackPanel>
 
-          <StackPanel Spacing="5">
-            <TextBlock Text="Mot de passe (6 car. min)"
-                       FontSize="12.5"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource TextePrincipal}" />
-            <TextBox x:Name="PasswordBox"
-                     Text="{Binding Password}"
-                     PasswordChar="•"
-                     RevealPassword="False"
-                     Watermark="••••••••"
-                     MinHeight="40"
-                     CornerRadius="10"
-                     Padding="12,8">
-              <TextBox.InnerRightContent>
-                <Button Background="Transparent"
-                        BorderThickness="0"
-                        Padding="8,0"
-                        MinHeight="28"
-                        Click="TogglePasswordVisibility_Click"
-                        ToolTip.Tip="Afficher / masquer">
-                  <TextBlock Text="👁" Foreground="{StaticResource TexteSecondaire}" FontSize="14" />
-                </Button>
-              </TextBox.InnerRightContent>
-            </TextBox>
-          </StackPanel>
+					<StackPanel Spacing="5">
+						<TextBlock Text="Mot de passe"
+								   FontSize="12.5"
+								   FontWeight="SemiBold"
+								   Foreground="{StaticResource TextePrincipal}" />
+						<TextBox x:Name="PasswordBox"
+								 Text="{Binding Password}"
+								 PasswordChar="•"
+								 RevealPassword="False"
+								 Watermark="••••••••"
+								 Height="42"
+								 CornerRadius="10"
+								 Padding="14,0,6,0"
+								 VerticalContentAlignment="Center">
+							<TextBox.InnerRightContent>
+								<Button Background="Transparent"
+										BorderThickness="0"
+										Width="34"
+										Height="34"
+										Padding="0"
+										Margin="0,0,4,0"
+										HorizontalContentAlignment="Center"
+										VerticalContentAlignment="Center"
+										Click="TogglePasswordVisibility_Click"
+										ToolTip.Tip="Afficher / masquer le mot de passe">
+									<PathIcon Width="16"
+											  Height="16"
+											  Foreground="{StaticResource TexteSecondaire}"
+											  HorizontalAlignment="Center"
+											  VerticalAlignment="Center"
+											  Data="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
+								</Button>
+							</TextBox.InnerRightContent>
+						</TextBox>
+					</StackPanel>
 
-          <StackPanel Spacing="5">
-            <TextBlock Text="Confirmer le mot de passe"
-                       FontSize="12.5"
-                       FontWeight="SemiBold"
-                       Foreground="{StaticResource TextePrincipal}" />
-            <TextBox x:Name="ConfirmPasswordBox"
-                     Text="{Binding ConfirmPassword}"
-                     PasswordChar="•"
-                     RevealPassword="False"
-                     Watermark="••••••••"
-                     MinHeight="40"
-                     CornerRadius="10"
-                     Padding="12,8">
-              <TextBox.InnerRightContent>
-                <Button Background="Transparent"
-                        BorderThickness="0"
-                        Padding="8,0"
-                        MinHeight="28"
-                        Click="ToggleConfirmVisibility_Click"
-                        ToolTip.Tip="Afficher / masquer">
-                  <TextBlock Text="👁" Foreground="{StaticResource TexteSecondaire}" FontSize="14" />
-                </Button>
-              </TextBox.InnerRightContent>
-            </TextBox>
-          </StackPanel>
+					<!-- Visible uniquement dès qu'on saisit dans Mot de passe -->
+					<Border IsVisible="{Binding HasPasswordInput}"
+							Background="{StaticResource FondColonne}"
+							BorderBrush="{StaticResource Bordure}"
+							BorderThickness="1"
+							CornerRadius="10"
+							Padding="14,12">
+						<StackPanel Spacing="6">
+							<TextBlock Text="Conditions du mot de passe"
+									   FontSize="12"
+									   FontWeight="SemiBold"
+									   Foreground="{StaticResource TextePrincipal}"
+									   TextWrapping="NoWrap" />
 
-          <Border IsVisible="{Binding HasStatusMessage}"
-                  Background="{StaticResource AccentRougeClair}"
-                  CornerRadius="8"
-                  Padding="12,8">
-            <TextBlock Text="{Binding StatusMessage}"
-                       Foreground="{StaticResource AccentRouge}"
-                       TextWrapping="Wrap"
-                       FontSize="12" />
-          </Border>
+							<TextBlock Text="• Au moins 9 caractères"
+									   FontSize="11.5"
+									   TextWrapping="NoWrap"
+									   FontWeight="{Binding IsLengthValid, Converter={x:Static conv:BoolToFontWeightConverter.Instance}}"
+									   Foreground="{Binding IsLengthValid, Converter={x:Static conv:RuleColorConverter.Instance}}" />
 
-          <Button Content="S'inscrire"
-                  Classes="gradientPrimary"
-                  Command="{Binding RegisterCommand}"
-                  IsEnabled="{Binding !IsBusy}"
-                  IsDefault="True"
-                  HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Center"
-                  Margin="0,4,0,0" />
+							<TextBlock Text="• Au moins 1 lettre minuscule"
+									   FontSize="11.5"
+									   TextWrapping="NoWrap"
+									   FontWeight="{Binding IsLowerValid, Converter={x:Static conv:BoolToFontWeightConverter.Instance}}"
+									   Foreground="{Binding IsLowerValid, Converter={x:Static conv:RuleColorConverter.Instance}}" />
 
-          <Button Content="Déjà un compte ? Se connecter"
-                  Classes="link"
-                  Command="{Binding BackCommand}"
-                  HorizontalAlignment="Center" />
-        </StackPanel>
-      </Grid>
-    </ScrollViewer>
-  </Grid>
+							<TextBlock Text="• Au moins 1 lettre majuscule"
+									   FontSize="11.5"
+									   TextWrapping="NoWrap"
+									   FontWeight="{Binding IsUpperValid, Converter={x:Static conv:BoolToFontWeightConverter.Instance}}"
+									   Foreground="{Binding IsUpperValid, Converter={x:Static conv:RuleColorConverter.Instance}}" />
+
+							<TextBlock Text="• Au moins 1 chiffre"
+									   FontSize="11.5"
+									   TextWrapping="NoWrap"
+									   FontWeight="{Binding IsDigitValid, Converter={x:Static conv:BoolToFontWeightConverter.Instance}}"
+									   Foreground="{Binding IsDigitValid, Converter={x:Static conv:RuleColorConverter.Instance}}" />
+
+							<TextBlock Text="• Au moins 1 caractère spécial (symbole)"
+									   FontSize="11.5"
+									   TextWrapping="NoWrap"
+									   FontWeight="{Binding IsSymbolValid, Converter={x:Static conv:BoolToFontWeightConverter.Instance}}"
+									   Foreground="{Binding IsSymbolValid, Converter={x:Static conv:RuleColorConverter.Instance}}" />
+						</StackPanel>
+					</Border>
+
+					<StackPanel Spacing="5">
+						<TextBlock Text="Confirmer le mot de passe"
+								   FontSize="12.5"
+								   FontWeight="SemiBold"
+								   Foreground="{StaticResource TextePrincipal}" />
+						<TextBox x:Name="ConfirmPasswordBox"
+								 Text="{Binding ConfirmPassword}"
+								 PasswordChar="•"
+								 RevealPassword="False"
+								 Watermark="••••••••"
+								 Height="42"
+								 CornerRadius="10"
+								 Padding="14,0,6,0"
+								 VerticalContentAlignment="Center">
+							<TextBox.InnerRightContent>
+								<Button Background="Transparent"
+										BorderThickness="0"
+										Width="34"
+										Height="34"
+										Padding="0"
+										Margin="0,0,4,0"
+										HorizontalContentAlignment="Center"
+										VerticalContentAlignment="Center"
+										Click="ToggleConfirmVisibility_Click"
+										ToolTip.Tip="Afficher / masquer la confirmation">
+									<PathIcon Width="16"
+											  Height="16"
+											  Foreground="{StaticResource TexteSecondaire}"
+											  HorizontalAlignment="Center"
+											  VerticalAlignment="Center"
+											  Data="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
+								</Button>
+							</TextBox.InnerRightContent>
+						</TextBox>
+					</StackPanel>
+
+					<Border IsVisible="{Binding HasStatusMessage}"
+							Background="{StaticResource AccentRougeClair}"
+							BorderBrush="{StaticResource AccentRouge}"
+							BorderThickness="1"
+							CornerRadius="8"
+							Padding="12,8">
+						<TextBlock Text="{Binding StatusMessage}"
+								   Foreground="{StaticResource AccentRouge}"
+								   TextWrapping="Wrap"
+								   FontSize="12" />
+					</Border>
+
+					<Button Content="S'inscrire"
+							Classes="gradientPrimary"
+							Command="{Binding RegisterCommand}"
+							IsEnabled="{Binding !IsBusy}"
+							IsDefault="True"
+							Height="44"
+							HorizontalAlignment="Stretch"
+							HorizontalContentAlignment="Center"
+							VerticalContentAlignment="Center"
+							Margin="0,4,0,0" />
+
+					<Button Content="Déjà un compte ? Se connecter"
+							Classes="link"
+							Command="{Binding BackCommand}"
+							HorizontalAlignment="Center" />
+				</StackPanel>
+			</Grid>
+		</ScrollViewer>
+	</Grid>
 </UserControl>

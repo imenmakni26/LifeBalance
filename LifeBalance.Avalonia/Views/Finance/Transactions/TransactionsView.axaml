@@ -44,8 +44,8 @@
             <StackPanel Grid.Column="2" Spacing="5" Margin="0,0,10,0">
               <TextBlock Text="Type" Classes="label" />
               <ComboBox SelectedIndex="{Binding SelectedType}" HorizontalAlignment="Stretch">
-                <ComboBoxItem Content="0 - Revenu" />
-                <ComboBoxItem Content="1 - Dépense" />
+                <ComboBoxItem Content="Revenu" />
+                <ComboBoxItem Content="Dépense" />
               </ComboBox>
             </StackPanel>
 

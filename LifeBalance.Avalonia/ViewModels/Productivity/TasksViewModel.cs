@@ -198,20 +198,55 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             if (SelectedBoard == null || !_sessionService.IsAuthenticated)
                 return;
 
-            var cols = await _taskBoardService.GetColumnsWithTasksAsync(_sessionService.UserId, SelectedBoard.Id);
-            Columns.Clear();
-            foreach (var c in cols) Columns.Add(c);
+            var rawCols = await _taskBoardService.GetColumnsWithTasksAsync(_sessionService.UserId, SelectedBoard.Id);
 
-            var allTasks = cols.SelectMany(c => c.Tasks).ToList();
+            var allTasks = rawCols.SelectMany(c => c.Tasks ?? Enumerable.Empty<TaskItemModel>()).ToList();
             TotalTasksCount = allTasks.Count;
-            CompletedCount = cols.Where(c => c.IsCompleted).Sum(c => c.Tasks.Count);
-            InProgressCount = cols.Where(c => !c.IsCompleted && c.Position > 0).Sum(c => c.Tasks.Count);
+            CompletedCount = rawCols.Where(c => c.IsCompleted).Sum(c => c.Tasks?.Count ?? 0);
+            InProgressCount = rawCols.Where(c => !c.IsCompleted && c.Position > 0).Sum(c => c.Tasks?.Count ?? 0);
             CompletedPercentage = TotalTasksCount > 0 ? (int)Math.Round(CompletedCount * 100.0 / TotalTasksCount) : 0;
 
             DateTime horizon = DateTime.Today.AddDays(7);
             DueSoonCount = allTasks.Count(t => !t.IsCompleted && t.DueDate.HasValue && t.DueDate.Value.Date <= horizon);
-        }
 
+            var displayCols = new System.Collections.Generic.List<TaskColumnModel>();
+            TaskColumnModel mergedDoneColumn = null;
+
+            foreach (var col in rawCols.OrderBy(c => c.Position))
+            {
+                string normalized = (col.Name ?? string.Empty).Trim().ToLowerInvariant();
+                bool isDoneColumn = col.IsCompleted || normalized == "terminé" || normalized == "terminée";
+
+                if (!isDoneColumn)
+                {
+                    displayCols.Add(col);
+                    continue;
+                }
+
+                if (mergedDoneColumn == null)
+                {
+                    col.Name = "Terminée";
+                    mergedDoneColumn = col;
+                    displayCols.Add(col);
+                }
+                else if (col.Tasks != null)
+                {
+                    foreach (var task in col.Tasks)
+                    {
+                        if (!mergedDoneColumn.Tasks.Any(existing => existing.Id == task.Id))
+                        {
+                            mergedDoneColumn.Tasks.Add(task);
+                        }
+                    }
+                }
+            }
+
+            Columns.Clear();
+            foreach (var c in displayCols)
+            {
+                Columns.Add(c);
+            }
+        }
         private void SelectTask(TaskItemModel task)
         {
             if (task == null) return;

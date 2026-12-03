@@ -71,14 +71,14 @@
                 <TextBox Text="{Binding TaskTitle}" Watermark="Ex. Préparer la présentation System Design" />
               </StackPanel>
 
-              <StackPanel Grid.Column="1" Spacing="5">
-                <TextBlock Text="Priorité" Classes="label" />
-                <ComboBox SelectedIndex="{Binding SelectedPriority}" HorizontalAlignment="Stretch">
-                  <ComboBoxItem Content="0 - Basse" />
-                  <ComboBoxItem Content="1 - Moyenne" />
-                  <ComboBoxItem Content="2 - Haute" />
-                </ComboBox>
-              </StackPanel>
+				<StackPanel Grid.Column="1" Spacing="5">
+					<TextBlock Text="Priorité" Classes="label" />
+					<ComboBox SelectedIndex="{Binding SelectedPriority}" HorizontalAlignment="Stretch">
+						<ComboBoxItem Content="Basse" />
+						<ComboBoxItem Content="Moyenne" />
+						<ComboBoxItem Content="Haute" />
+					</ComboBox>
+				</StackPanel>
             </Grid>
 
             <Grid ColumnDefinitions="Auto,*">
@@ -215,23 +215,30 @@
                                 </Border>
                               </StackPanel>
 
-                              <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-                                <Button Content="←"
-                                        Classes="small ghost"
-                                        Command="{Binding #TasksRoot.DataContext.MoveLeftCommand}"
-                                        CommandParameter="{Binding}"
-                                        Margin="0,0,4,0" />
-                                <Button Grid.Column="1"
-                                        Content="→"
-                                        Classes="small ghost"
-                                        Command="{Binding #TasksRoot.DataContext.MoveRightCommand}"
-                                        CommandParameter="{Binding}" />
-                                <Button Grid.Column="3"
-                                        Content="Supprimer"
-                                        Classes="small danger"
-                                        Command="{Binding #TasksRoot.DataContext.DeleteTaskCommand}"
-                                        CommandParameter="{Binding}" />
-                              </Grid>
+								<Grid ColumnDefinitions="Auto,Auto,*,Auto">
+									<Button Content="←"
+											Classes="small ghost"
+											Command="{Binding #TasksRoot.DataContext.MoveLeftCommand}"
+											CommandParameter="{Binding}"
+											Margin="0,0,4,0" />
+									<Button Grid.Column="1"
+											Content="→"
+											Classes="small ghost"
+											Command="{Binding #TasksRoot.DataContext.MoveRightCommand}"
+											CommandParameter="{Binding}" />
+									<Button Grid.Column="3"
+											Classes="small danger"
+											ToolTip.Tip="Supprimer"
+											Padding="7,5"
+											VerticalAlignment="Center"
+											Command="{Binding #TasksRoot.DataContext.DeleteTaskCommand}"
+											CommandParameter="{Binding}">
+										<PathIcon Width="14"
+												  Height="14"
+												  Foreground="{StaticResource AccentRouge}"
+												  Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+									</Button>
+								</Grid>
                             </StackPanel>
                           </Border>
                         </DataTemplate>

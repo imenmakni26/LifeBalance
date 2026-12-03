@@ -5,7 +5,6 @@
   <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
     <StackPanel Spacing="18">
-      <!-- Header -->
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="3">
           <TextBlock Text="{Binding GreetingTitle}" Classes="h1" />
@@ -18,7 +17,6 @@
                 VerticalAlignment="Center" />
       </Grid>
 
-      <!-- Finance KPI Row (Figure 5) -->
       <Grid ColumnDefinitions="*,*,*,*">
         <Border Classes="kpiCard" Margin="0,0,10,0">
           <StackPanel Spacing="4">
@@ -53,7 +51,6 @@
         </Border>
       </Grid>
 
-      <!-- Productivity & Budgets Summary Row -->
       <Grid ColumnDefinitions="*,*,*">
         <Border Classes="kpiCard" Margin="0,0,10,0">
           <StackPanel Spacing="2">
@@ -75,7 +72,6 @@
         </Border>
       </Grid>
 
-      <!-- Budgets & Savings Progress (Figure 5) -->
       <Grid ColumnDefinitions="*,*">
         <Border Grid.Column="0" Classes="card" Margin="0,0,10,0">
           <StackPanel Spacing="12">
@@ -157,7 +153,6 @@
         </Border>
       </Grid>
 
-      <!-- Dernières transactions · à venir & Tâches récentes (Figure 5) -->
       <Grid ColumnDefinitions="*,*">
         <Border Grid.Column="0" Classes="card" Margin="0,0,10,0">
           <StackPanel Spacing="10">

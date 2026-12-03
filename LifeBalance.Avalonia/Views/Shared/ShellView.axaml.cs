@@ -27,7 +27,14 @@ namespace LifeBalance.Avalonia.Views.Shared
         {
             InitializeComponent();
             UpdateUserBadge();
-            ShowDashboard();
+            ShowTasks();
+        }
+
+        private void ShowTasks()
+        {
+            var vm = new TasksViewModel();
+            ShowPage(new TasksView { DataContext = vm }, TasksButton);
+            _ = vm.LoadAsync();
         }
 
         private void UpdateUserBadge()

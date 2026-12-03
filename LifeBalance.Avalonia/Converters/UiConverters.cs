@@ -203,4 +203,180 @@ namespace LifeBalance.Avalonia.Converters
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
             throw new NotSupportedException();
     }
+
+    /// <summary>
+    /// Converts account StatusLabel ("Actif" vs "Archivé" / "Inactif") to badge background brush.
+    /// </summary>
+    public sealed class AccountStatusBackgroundConverter : IValueConverter
+    {
+        public static readonly AccountStatusBackgroundConverter Instance = new AccountStatusBackgroundConverter();
+
+        private static readonly IBrush ActiveBg = Brush.Parse("#D1FAE5");
+        private static readonly IBrush ArchivedBg = Brush.Parse("#E5E7EB");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is string status && IsArchivedOrInactive(status))
+                return ArchivedBg;
+
+            return ActiveBg;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+
+        private static bool IsArchivedOrInactive(string status) =>
+            status.Equals("Archivé", StringComparison.OrdinalIgnoreCase) ||
+            status.Equals("Archive", StringComparison.OrdinalIgnoreCase) ||
+            status.Equals("Inactif", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Converts account StatusLabel ("Actif" vs "Archivé" / "Inactif") to badge foreground brush.
+    /// </summary>
+    public sealed class AccountStatusForegroundConverter : IValueConverter
+    {
+        public static readonly AccountStatusForegroundConverter Instance = new AccountStatusForegroundConverter();
+
+        private static readonly IBrush ActiveFg = Brush.Parse("#047857");
+        private static readonly IBrush ArchivedFg = Brush.Parse("#374151");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is string status && IsArchivedOrInactive(status))
+                return ArchivedFg;
+
+            return ActiveFg;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+
+        private static bool IsArchivedOrInactive(string status) =>
+            status.Equals("Archivé", StringComparison.OrdinalIgnoreCase) ||
+            status.Equals("Archive", StringComparison.OrdinalIgnoreCase) ||
+            status.Equals("Inactif", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Converts habit frequency (0=Quotidienne, 1=Hebdomadaire, 2=Mensuelle) to badge background brush.
+    /// </summary>
+    public sealed class HabitFrequencyBackgroundConverter : IValueConverter
+    {
+        public static readonly HabitFrequencyBackgroundConverter Instance = new HabitFrequencyBackgroundConverter();
+
+        private static readonly IBrush DailyBg = Brush.Parse("#DBEAFE");
+        private static readonly IBrush WeeklyBg = Brush.Parse("#FEF3C7");
+        private static readonly IBrush MonthlyBg = Brush.Parse("#EDE9FE");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is int f)
+            {
+                return f switch
+                {
+                    2 => MonthlyBg,
+                    1 => WeeklyBg,
+                    _ => DailyBg
+                };
+            }
+
+            if (value is string label)
+            {
+                var lower = label.Trim().ToLowerInvariant();
+                if (lower.Contains("mensu")) return MonthlyBg;
+                if (lower.Contains("hebdo")) return WeeklyBg;
+            }
+
+            return DailyBg;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// Converts habit frequency (0=Quotidienne, 1=Hebdomadaire, 2=Mensuelle) to badge foreground brush.
+    /// </summary>
+    public sealed class HabitFrequencyForegroundConverter : IValueConverter
+    {
+        public static readonly HabitFrequencyForegroundConverter Instance = new HabitFrequencyForegroundConverter();
+
+        private static readonly IBrush DailyFg = Brush.Parse("#1D4ED8");
+        private static readonly IBrush WeeklyFg = Brush.Parse("#B45309");
+        private static readonly IBrush MonthlyFg = Brush.Parse("#6D28D9");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is int f)
+            {
+                return f switch
+                {
+                    2 => MonthlyFg,
+                    1 => WeeklyFg,
+                    _ => DailyFg
+                };
+            }
+
+            if (value is string label)
+            {
+                var lower = label.Trim().ToLowerInvariant();
+                if (lower.Contains("mensu")) return MonthlyFg;
+                if (lower.Contains("hebdo")) return WeeklyFg;
+            }
+
+            return DailyFg;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// Extracts the uppercase first character from a display name for circular avatars.
+    /// </summary>
+    public sealed class InitialConverter : IValueConverter
+    {
+        public static readonly InitialConverter Instance = new InitialConverter();
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            var text = value?.ToString()?.Trim();
+            return string.IsNullOrEmpty(text) ? "U" : text.Substring(0, 1).ToUpperInvariant();
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// Converts a password rule boolean state into green when satisfied or muted slate otherwise.
+    /// </summary>
+    public sealed class RuleColorConverter : IValueConverter
+    {
+        public static readonly RuleColorConverter Instance = new RuleColorConverter();
+
+        private static readonly IBrush ValidBrush = Brush.Parse("#059669");
+        private static readonly IBrush InvalidBrush = Brush.Parse("#64748B");
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is true ? ValidBrush : InvalidBrush;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    /// <summary>
+    /// Converts a boolean state into SemiBold (when true) or Normal FontWeight.
+    /// </summary>
+    public sealed class BoolToFontWeightConverter : IValueConverter
+    {
+        public static readonly BoolToFontWeightConverter Instance = new BoolToFontWeightConverter();
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is true ? FontWeight.SemiBold : FontWeight.Normal;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
 }
