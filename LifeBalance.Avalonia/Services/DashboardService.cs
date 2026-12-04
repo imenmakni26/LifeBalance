@@ -33,11 +33,27 @@ namespace LifeBalance.Avalonia.Services
             summary.ActiveTasksCount = await db.Taches.AsNoTracking()
                 .CountAsync(t => t.ColonneTaches.TableauTaches.UtilisateurId == userId && t.DateCompletion == null, ct);
 
+            DateTime today = DateTime.Today;
+            DateTime next7Days = today.AddDays(7);
+
+            summary.OverdueTasksCount = await db.Taches.AsNoTracking()
+                .CountAsync(t => t.ColonneTaches.TableauTaches.UtilisateurId == userId &&
+                                 !t.ColonneTaches.EstTerminee &&
+                                 t.DateEcheance.HasValue &&
+                                 t.DateEcheance.Value.Date < today, ct);
+
+            summary.UpcomingTasksCount = await db.Taches.AsNoTracking()
+                .CountAsync(t => t.ColonneTaches.TableauTaches.UtilisateurId == userId &&
+                                 !t.ColonneTaches.EstTerminee &&
+                                 t.DateEcheance.HasValue &&
+                                 t.DateEcheance.Value.Date >= today &&
+                                 t.DateEcheance.Value.Date <= next7Days, ct);
+
             summary.ActiveHabitsCount = await db.Habitudes.AsNoTracking()
                 .CountAsync(h => h.UtilisateurId == userId && h.EstActive, ct);
 
             var activeAccounts = await db.ComptesFinanciers.AsNoTracking()
-                .Where(c => c.UtilisateurId == userId && !c.EstArchive)
+                .Where(c => c.UtilisateurId == userId && !c.EstArchive && c.Devise == "TND")
                 .Select(c => new
                 {
                     c.SoldeInitial,
@@ -81,7 +97,7 @@ namespace LifeBalance.Avalonia.Services
                 .SumAsync(ct) ?? 0m;
 
             var budgets = await db.Budgets.AsNoTracking()
-                .Where(b => b.UtilisateurId == userId)
+                .Where(b => b.UtilisateurId == userId && b.DateDebut <= today && b.DateFin >= today)
                 .OrderByDescending(b => b.DateDebut)
                 .Select(b => new
                 {
@@ -94,27 +110,39 @@ namespace LifeBalance.Avalonia.Services
                 })
                 .ToListAsync(ct);
 
-            foreach (var b in budgets)
+            if (budgets.Count > 0)
             {
-                decimal consumed = await db.TransactionsFinancieres.AsNoTracking()
+                DateTime minStart = budgets.Min(b => b.DateDebut);
+                DateTime maxEnd = budgets.Max(b => b.DateFin);
+
+                var expenseAggregates = await db.TransactionsFinancieres.AsNoTracking()
                     .Where(tr => tr.CompteFinancier.UtilisateurId == userId &&
                                  tr.Type == 1 &&
-                                 tr.DateTransaction >= b.DateDebut &&
-                                 tr.DateTransaction <= b.DateFin &&
-                                 (!b.CategorieId.HasValue || tr.CategorieId == b.CategorieId.Value))
-                    .Select(tr => (decimal?)tr.Montant)
-                    .SumAsync(ct) ?? 0m;
+                                 tr.DateTransaction >= minStart &&
+                                 tr.DateTransaction <= maxEnd)
+                    .GroupBy(tr => new { tr.CategorieId, tr.DateTransaction })
+                    .Select(g => new { g.Key.CategorieId, g.Key.DateTransaction, Total = g.Sum(x => x.Montant) })
+                    .ToListAsync(ct);
 
-                summary.CurrentBudgets.Add(new BudgetModel
+                foreach (var b in budgets)
                 {
-                    Id = b.Id,
-                    CategoryId = b.CategorieId,
-                    CategoryName = b.CategoryName,
-                    AmountLimit = b.MontantLimite,
-                    StartDate = b.DateDebut,
-                    EndDate = b.DateFin,
-                    Consumed = consumed
-                });
+                    decimal consumed = expenseAggregates
+                        .Where(a => a.DateTransaction >= b.DateDebut &&
+                                    a.DateTransaction <= b.DateFin &&
+                                    (!b.CategorieId.HasValue || a.CategorieId == b.CategorieId.Value))
+                        .Sum(a => a.Total);
+
+                    summary.CurrentBudgets.Add(new BudgetModel
+                    {
+                        Id = b.Id,
+                        CategoryId = b.CategorieId,
+                        CategoryName = b.CategoryName,
+                        AmountLimit = b.MontantLimite,
+                        StartDate = b.DateDebut,
+                        EndDate = b.DateFin,
+                        Consumed = consumed
+                    });
+                }
             }
             summary.ActiveBudgetsCount = summary.CurrentBudgets.Count;
 

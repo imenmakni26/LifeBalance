@@ -15,7 +15,7 @@ namespace LifeBalance.Avalonia.Services
         Task<List<HabitModel>> GetHabitsAsync(Guid userId, CancellationToken ct = default);
         Task AddHabitAsync(Guid userId, string name, int frequency, CancellationToken ct = default);
         Task<bool> ValidateTodayAsync(Guid userId, Guid habitId, CancellationToken ct = default);
-        Task ToggleDayCompletionAsync(Guid userId, Guid habitId, DateTime date, CancellationToken ct = default);
+        Task<bool> ToggleDayCompletionAsync(Guid userId, Guid habitId, DateTime date, CancellationToken ct = default);
         Task ToggleArchiveAsync(Guid userId, Guid habitId, CancellationToken ct = default);
         Task DeleteHabitAsync(Guid userId, Guid habitId, CancellationToken ct = default);
     }
@@ -62,14 +62,7 @@ namespace LifeBalance.Avalonia.Services
                 for (int i = 0; i < 7; i++)
                     model.WeekCompletions[i] = dates.Contains(weekStart.AddDays(i));
 
-                DateTime cursor = dates.Contains(today) ? today : today.AddDays(-1);
-                int streak = 0;
-                while (dates.Contains(cursor))
-                {
-                    streak++;
-                    cursor = cursor.AddDays(-1);
-                }
-                model.CurrentStreak = streak;
+                model.CurrentStreak = CalculateStreak(dates, h.Frequence, today);
 
                 result.Add(model);
             }
@@ -100,8 +93,8 @@ namespace LifeBalance.Avalonia.Services
             DateTime today = DateTime.Today;
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            bool ownsHabit = await db.Habitudes.AnyAsync(h => h.Id == habitId && h.UtilisateurId == userId, ct);
-            if (!ownsHabit)
+            var habit = await db.Habitudes.FirstOrDefaultAsync(h => h.Id == habitId && h.UtilisateurId == userId, ct);
+            if (habit == null || !habit.EstActive || today < habit.DateDebut.Date)
                 return false;
 
             bool alreadyDone = await db.RealisationsHabitudes
@@ -119,14 +112,17 @@ namespace LifeBalance.Avalonia.Services
             return true;
         }
 
-        public async Task ToggleDayCompletionAsync(Guid userId, Guid habitId, DateTime date, CancellationToken ct = default)
+        public async Task<bool> ToggleDayCompletionAsync(Guid userId, Guid habitId, DateTime date, CancellationToken ct = default)
         {
             DateTime day = date.Date;
+            if (day > DateTime.Today)
+                return false;
+
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
 
-            bool ownsHabit = await db.Habitudes.AnyAsync(h => h.Id == habitId && h.UtilisateurId == userId, ct);
-            if (!ownsHabit)
-                return;
+            var habit = await db.Habitudes.FirstOrDefaultAsync(h => h.Id == habitId && h.UtilisateurId == userId, ct);
+            if (habit == null || !habit.EstActive || day < habit.DateDebut.Date)
+                return false;
 
             var existing = await db.RealisationsHabitudes
                 .FirstOrDefaultAsync(r => r.HabitudeId == habitId && r.RealiseLe == day, ct);
@@ -146,6 +142,7 @@ namespace LifeBalance.Avalonia.Services
             }
 
             await db.SaveChangesAsync(ct);
+            return true;
         }
 
         public async Task ToggleArchiveAsync(Guid userId, Guid habitId, CancellationToken ct = default)
@@ -168,6 +165,58 @@ namespace LifeBalance.Avalonia.Services
 
             db.Habitudes.Remove(habit);
             await db.SaveChangesAsync(ct);
+        }
+
+        private static int CalculateStreak(HashSet<DateTime> dates, int frequency, DateTime today)
+        {
+            if (dates.Count == 0)
+                return 0;
+
+            if (frequency == (int)HabitFrequency.Weekly)
+            {
+                static DateTime GetWeekStart(DateTime d)
+                {
+                    int diff = ((int)d.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+                    return d.Date.AddDays(-diff);
+                }
+
+                var completedWeeks = dates.Select(GetWeekStart).ToHashSet();
+                DateTime currentWeek = GetWeekStart(today);
+                DateTime cursor = completedWeeks.Contains(currentWeek) ? currentWeek : currentWeek.AddDays(-7);
+                int streak = 0;
+                while (completedWeeks.Contains(cursor))
+                {
+                    streak++;
+                    cursor = cursor.AddDays(-7);
+                }
+                return streak;
+            }
+
+            if (frequency == (int)HabitFrequency.Monthly)
+            {
+                static DateTime GetMonthStart(DateTime d) => new DateTime(d.Year, d.Month, 1);
+
+                var completedMonths = dates.Select(GetMonthStart).ToHashSet();
+                DateTime currentMonth = GetMonthStart(today);
+                DateTime cursor = completedMonths.Contains(currentMonth) ? currentMonth : currentMonth.AddMonths(-1);
+                int streak = 0;
+                while (completedMonths.Contains(cursor))
+                {
+                    streak++;
+                    cursor = cursor.AddMonths(-1);
+                }
+                return streak;
+            }
+
+            // Daily (default)
+            DateTime dayCursor = dates.Contains(today) ? today : today.AddDays(-1);
+            int dailyStreak = 0;
+            while (dates.Contains(dayCursor))
+            {
+                dailyStreak++;
+                dayCursor = dayCursor.AddDays(-1);
+            }
+            return dailyStreak;
         }
     }
 }

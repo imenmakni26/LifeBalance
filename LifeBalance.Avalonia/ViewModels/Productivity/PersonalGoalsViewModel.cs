@@ -16,6 +16,9 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
         private DateTimeOffset? _targetDate;
         private PersonalGoalModel _managingGoal;
         private bool _isManageTasksVisible;
+        private string _searchText = string.Empty;
+        private int _filterStatusIndex;
+        private System.Collections.Generic.List<PersonalGoalModel> _allGoals = new System.Collections.Generic.List<PersonalGoalModel>();
 
         public PersonalGoalsViewModel()
             : this(AppServices.PersonalGoals, AppServices.Session)
@@ -35,6 +38,7 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             OpenManageTasksCommand = new AsyncRelayCommand<PersonalGoalModel>(OpenManageTasksAsync);
             CloseManageTasksCommand = new RelayCommand(CloseManageTasks);
             ToggleTaskLinkCommand = new AsyncRelayCommand<GoalTaskLinkItem>(ToggleTaskLinkAsync);
+            ClearFiltersCommand = new RelayCommand(ClearFilters);
         }
 
         public ObservableCollection<PersonalGoalModel> Goals { get; } = new ObservableCollection<PersonalGoalModel>();
@@ -47,6 +51,19 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
         public bool IsManageTasksVisible { get => _isManageTasksVisible; private set => SetProperty(ref _isManageTasksVisible, value); }
         public bool HasNoGoals => Goals.Count == 0;
 
+        public string SearchText
+        {
+            get => _searchText;
+            set { if (SetProperty(ref _searchText, value)) ApplyFilters(); }
+        }
+
+        public int FilterStatusIndex
+        {
+            get => _filterStatusIndex;
+            set { if (SetProperty(ref _filterStatusIndex, value)) ApplyFilters(); }
+        }
+
+        public RelayCommand ClearFiltersCommand { get; }
         public AsyncRelayCommand RefreshCommand { get; }
         public AsyncRelayCommand AddGoalCommand { get; }
         public AsyncRelayCommand<PersonalGoalModel> MarkCompletedCommand { get; }
@@ -64,10 +81,8 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             IsBusy = true;
             try
             {
-                var items = await _goalService.GetGoalsAsync(_sessionService.UserId);
-                Goals.Clear();
-                foreach (var g in items) Goals.Add(g);
-                RaisePropertyChanged(nameof(HasNoGoals));
+                _allGoals = await _goalService.GetGoalsAsync(_sessionService.UserId);
+                ApplyFilters();
             }
             catch (Exception ex)
             {
@@ -130,6 +145,32 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             if (item == null || ManagingGoal == null) return;
             await _goalService.SetTaskGoalLinkAsync(_sessionService.UserId, ManagingGoal.Id, item.TaskId, item.IsLinked);
             await LoadAsync();
+        }
+
+        private void ApplyFilters()
+        {
+            string q = SearchText?.Trim() ?? string.Empty;
+            Goals.Clear();
+            foreach (var g in _allGoals)
+            {
+                if (!string.IsNullOrEmpty(q) &&
+                    !(g.Name?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) &&
+                    !(g.Description?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false))
+                    continue;
+                if (FilterStatusIndex > 0 && g.Status != FilterStatusIndex - 1)
+                    continue;
+                Goals.Add(g);
+            }
+            RaisePropertyChanged(nameof(HasNoGoals));
+        }
+
+        private void ClearFilters()
+        {
+            _searchText = string.Empty;
+            _filterStatusIndex = 0;
+            RaisePropertyChanged(nameof(SearchText));
+            RaisePropertyChanged(nameof(FilterStatusIndex));
+            ApplyFilters();
         }
     }
 }

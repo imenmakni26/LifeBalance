@@ -37,6 +37,47 @@ namespace LifeBalance.Avalonia.Models
         Monthly = 2
     }
 
+    public enum TaskColumnStatus
+    {
+        Todo = 0,
+        InProgress = 1,
+        Completed = 2
+    }
+
+    public enum TaskPriority
+    {
+        Low = 0,
+        Medium = 1,
+        High = 2
+    }
+
+    public enum PersonalGoalStatus
+    {
+        Active = 0,
+        Completed = 1,
+        Paused = 2,
+        Archived = 3
+    }
+
+    public sealed class OperationResult
+    {
+        public bool Succeeded { get; set; }
+        public string Message { get; set; } = string.Empty;
+
+        public static OperationResult Ok(string message = "") => new OperationResult { Succeeded = true, Message = message };
+        public static OperationResult Fail(string message) => new OperationResult { Succeeded = false, Message = message };
+    }
+
+    public sealed class OperationResult<T>
+    {
+        public bool Succeeded { get; set; }
+        public string Message { get; set; } = string.Empty;
+        public T Data { get; set; }
+
+        public static OperationResult<T> Ok(T data, string message = "") => new OperationResult<T> { Succeeded = true, Data = data, Message = message };
+        public static OperationResult<T> Fail(string message) => new OperationResult<T> { Succeeded = false, Message = message };
+    }
+
     public sealed class UserAccount
     {
         public Guid Id { get; set; }
@@ -111,6 +152,10 @@ namespace LifeBalance.Avalonia.Models
         public bool IsExceeded => Consumed > AmountLimit;
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
+        public bool IsActive => DateTime.Today >= StartDate.Date && DateTime.Today <= EndDate.Date;
+        public bool IsUpcoming => DateTime.Today < StartDate.Date;
+        public bool IsHistorical => DateTime.Today > EndDate.Date;
+        public string PeriodStatusLabel => IsActive ? "Actif" : (IsUpcoming ? "À venir" : "Historique");
     }
 
     public sealed class SavingsGoalModel
@@ -167,6 +212,7 @@ namespace LifeBalance.Avalonia.Models
         public Guid BoardId { get; set; }
         public string Name { get; set; }
         public int Position { get; set; }
+        public TaskColumnStatus Status { get; set; }
         public bool IsCompleted { get; set; }
         public bool IsProtectedDefault =>
             string.Equals(Name, "À faire", StringComparison.OrdinalIgnoreCase) ||
@@ -213,11 +259,15 @@ namespace LifeBalance.Avalonia.Models
         public int Status { get; set; }
         public string StatusLabel => Status switch
         {
-            0 => "En cours",
+            0 => IsOverdue ? "En retard" : "En cours",
             1 => "Atteint",
-            _ => "En pause"
+            2 => "En pause",
+            _ => "Archivé"
         };
         public int LinkedTasksCount { get; set; }
+        public int CompletedTasksCount { get; set; }
+        public double ProgressPercentage => LinkedTasksCount > 0 ? Math.Round((double)CompletedTasksCount / LinkedTasksCount * 100.0, 1) : 0.0;
+        public bool IsOverdue => Status == 0 && TargetDate.HasValue && TargetDate.Value.Date < DateTime.Today;
     }
 
     public sealed class GoalTaskLinkItem
@@ -251,6 +301,8 @@ namespace LifeBalance.Avalonia.Models
     public sealed class DashboardSummaryModel
     {
         public int ActiveTasksCount { get; set; }
+        public int OverdueTasksCount { get; set; }
+        public int UpcomingTasksCount { get; set; }
         public int ActiveHabitsCount { get; set; }
         public decimal TotalBalance { get; set; }
         public int ActiveAccountsCount { get; set; }

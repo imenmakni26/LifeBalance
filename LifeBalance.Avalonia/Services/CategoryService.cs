@@ -76,6 +76,9 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(trimmed))
                 return (false, "Veuillez saisir un nom de catégorie.");
 
+            if (!Enum.IsDefined(typeof(CategoryType), type))
+                return (false, "Type de catégorie invalide.");
+
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             bool exists = await db.Categories.AnyAsync(
                 c => c.UtilisateurId == userId && c.Nom == trimmed && c.TypeCategorie == type, ct);
@@ -90,8 +93,16 @@ namespace LifeBalance.Avalonia.Services
                 Nom = trimmed,
                 TypeCategorie = type
             });
-            await db.SaveChangesAsync(ct);
-            return (true, "Catégorie ajoutée.");
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return (true, "Catégorie ajoutée.");
+            }
+            catch (DbUpdateException)
+            {
+                return (false, "Cette catégorie existe déjà pour ce type.");
+            }
         }
 
         public async Task<(bool Deleted, string Message)> DeleteCategoryAsync(Guid userId, Guid categoryId, CancellationToken ct = default)

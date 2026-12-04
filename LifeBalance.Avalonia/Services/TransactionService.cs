@@ -30,8 +30,9 @@ namespace LifeBalance.Avalonia.Services
             DateTime? transactionDate = null,
             CancellationToken ct = default);
 
-        Task UpdateTransactionAsync(Guid userId, Guid transactionId, decimal amount, string description, CancellationToken ct = default);
-        Task DeleteTransactionAsync(Guid userId, Guid transactionId, CancellationToken ct = default);
+        Task<(bool Success, string Message)> UpdateTransactionAsync(Guid userId, Guid transactionId, decimal amount, string description, CancellationToken ct = default);
+        Task<(bool Success, string Message)> ReverseTransactionAsync(Guid userId, Guid transactionId, CancellationToken ct = default);
+        Task<(bool Success, string Message)> DeleteTransactionAsync(Guid userId, Guid transactionId, CancellationToken ct = default);
     }
 
     public sealed class TransactionService : ITransactionService
@@ -99,6 +100,9 @@ namespace LifeBalance.Avalonia.Services
             DateTime? transactionDate = null,
             CancellationToken ct = default)
         {
+            if (!Enum.IsDefined(typeof(TransactionType), type))
+                return (false, "Type de transaction invalide.");
+
             if (amount <= 0)
                 return (false, "Le montant doit être strictement positif.");
 
@@ -135,32 +139,67 @@ namespace LifeBalance.Avalonia.Services
             return (true, "Transaction enregistrée.");
         }
 
-        public async Task UpdateTransactionAsync(Guid userId, Guid transactionId, decimal amount, string description, CancellationToken ct = default)
+        public async Task<(bool Success, string Message)> UpdateTransactionAsync(Guid userId, Guid transactionId, decimal amount, string description, CancellationToken ct = default)
         {
-            if (amount <= 0 || string.IsNullOrWhiteSpace(description))
-                return;
+            if (amount <= 0)
+                return (false, "Le montant doit être strictement positif.");
+
+            if (string.IsNullOrWhiteSpace(description))
+                return (false, "Veuillez saisir une description.");
 
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var tx = await db.TransactionsFinancieres
                 .FirstOrDefaultAsync(t => t.Id == transactionId && t.CompteFinancier.UtilisateurId == userId, ct);
             if (tx == null)
-                return;
+                return (false, "Transaction introuvable.");
+
+            bool isReferenced = await db.PaiementsPlanifies.AnyAsync(p => p.TransactionId == transactionId, ct)
+                             || await db.ContributionsEpargne.AnyAsync(c => c.TransactionId == transactionId, ct);
+            if (isReferenced)
+                return (false, "Cette transaction est liée à un paiement planifié ou une contribution d'épargne et ne peut pas être modifiée.");
 
             tx.Montant = amount;
             tx.Description = description.Trim();
             await db.SaveChangesAsync(ct);
+            return (true, "Transaction mise à jour.");
         }
 
-        public async Task DeleteTransactionAsync(Guid userId, Guid transactionId, CancellationToken ct = default)
+        public async Task<(bool Success, string Message)> ReverseTransactionAsync(Guid userId, Guid transactionId, CancellationToken ct = default)
         {
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var tx = await db.TransactionsFinancieres
                 .FirstOrDefaultAsync(t => t.Id == transactionId && t.CompteFinancier.UtilisateurId == userId, ct);
             if (tx == null)
-                return;
+                return (false, "Transaction introuvable.");
 
-            db.TransactionsFinancieres.Remove(tx);
+            bool isReferenced = await db.PaiementsPlanifies.AnyAsync(p => p.TransactionId == transactionId, ct)
+                             || await db.ContributionsEpargne.AnyAsync(c => c.TransactionId == transactionId, ct);
+            if (isReferenced)
+                return (false, "Cette transaction est liée à un paiement planifié ou une contribution d'épargne et ne peut pas être annulée ici.");
+
+            int reverseType = tx.Type == (int)TransactionType.Income
+                ? (int)TransactionType.Expense
+                : (int)TransactionType.Income;
+
+            db.TransactionsFinancieres.Add(new TransactionFinanciereEntity
+            {
+                Id = Guid.NewGuid(),
+                CompteFinancierId = tx.CompteFinancierId,
+                CategorieId = tx.CategorieId,
+                Type = reverseType,
+                Montant = tx.Montant,
+                Description = $"[Annulation] {tx.Description}",
+                DateTransaction = DateTime.Today,
+                DateCreation = DateTimeOffset.Now
+            });
+
             await db.SaveChangesAsync(ct);
+            return (true, "Transaction annulée par écriture compensatoire.");
+        }
+
+        public Task<(bool Success, string Message)> DeleteTransactionAsync(Guid userId, Guid transactionId, CancellationToken ct = default)
+        {
+            return ReverseTransactionAsync(userId, transactionId, ct);
         }
     }
 }

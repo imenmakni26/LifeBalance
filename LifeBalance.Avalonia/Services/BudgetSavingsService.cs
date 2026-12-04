@@ -15,16 +15,16 @@ namespace LifeBalance.Avalonia.Services
     public interface IBudgetSavingsService
     {
         Task<List<BudgetModel>> GetBudgetsAsync(Guid userId, CancellationToken ct = default);
-        Task AddBudgetAsync(Guid userId, Guid? categoryId, decimal amountLimit, DateTime startDate, DateTime endDate, CancellationToken ct = default);
+        Task<OperationResult> AddBudgetAsync(Guid userId, Guid? categoryId, decimal amountLimit, DateTime startDate, DateTime endDate, CancellationToken ct = default);
         Task DeleteBudgetAsync(Guid userId, Guid budgetId, CancellationToken ct = default);
 
         Task<List<SavingsGoalModel>> GetSavingsGoalsAsync(Guid userId, CancellationToken ct = default);
         Task AddSavingsGoalAsync(Guid userId, string name, decimal targetAmount, DateTime? deadline = null, CancellationToken ct = default);
-        Task AddContributionAsync(Guid userId, Guid goalId, decimal amount, string note = null, CancellationToken ct = default);
+        Task<OperationResult> AddContributionAsync(Guid userId, Guid goalId, decimal amount, string note = null, CancellationToken ct = default);
         Task DeleteSavingsGoalAsync(Guid userId, Guid goalId, CancellationToken ct = default);
 
         Task<List<PlannedPaymentModel>> GetPlannedPaymentsAsync(Guid userId, CancellationToken ct = default);
-        Task AddPlannedPaymentAsync(Guid userId, Guid categoryId, string name, decimal amount, DateTime dueDate, CancellationToken ct = default);
+        Task<OperationResult> AddPlannedPaymentAsync(Guid userId, Guid categoryId, string name, decimal amount, DateTime dueDate, CancellationToken ct = default);
         Task<(bool Success, string Message)> ConfirmPlannedPaymentAsync(Guid userId, Guid paymentId, Guid accountId, string idempotencyKey, CancellationToken ct = default);
         Task CancelPlannedPaymentAsync(Guid userId, Guid paymentId, CancellationToken ct = default);
     }
@@ -56,17 +56,29 @@ namespace LifeBalance.Avalonia.Services
                 })
                 .ToListAsync(ct);
 
+            if (budgets.Count == 0)
+                return new List<BudgetModel>();
+
+            DateTime minStart = budgets.Min(b => b.DateDebut);
+            DateTime maxEnd = budgets.Max(b => b.DateFin);
+
+            var expenseAggregates = await db.TransactionsFinancieres.AsNoTracking()
+                .Where(tr => tr.CompteFinancier.UtilisateurId == userId &&
+                             tr.Type == (int)TransactionType.Expense &&
+                             tr.DateTransaction >= minStart &&
+                             tr.DateTransaction <= maxEnd)
+                .GroupBy(tr => new { tr.CategorieId, tr.DateTransaction })
+                .Select(g => new { g.Key.CategorieId, g.Key.DateTransaction, Total = g.Sum(x => x.Montant) })
+                .ToListAsync(ct);
+
             var result = new List<BudgetModel>(budgets.Count);
             foreach (var b in budgets)
             {
-                decimal consumed = await db.TransactionsFinancieres.AsNoTracking()
-                    .Where(tr => tr.CompteFinancier.UtilisateurId == userId &&
-                                 tr.Type == 1 &&
-                                 tr.DateTransaction >= b.DateDebut &&
-                                 tr.DateTransaction <= b.DateFin &&
-                                 (!b.CategorieId.HasValue || tr.CategorieId == b.CategorieId.Value))
-                    .Select(tr => (decimal?)tr.Montant)
-                    .SumAsync(ct) ?? 0m;
+                decimal consumed = expenseAggregates
+                    .Where(a => a.DateTransaction >= b.DateDebut &&
+                                a.DateTransaction <= b.DateFin &&
+                                (!b.CategorieId.HasValue || a.CategorieId == b.CategorieId.Value))
+                    .Sum(a => a.Total);
 
                 result.Add(new BudgetModel
                 {
@@ -83,22 +95,47 @@ namespace LifeBalance.Avalonia.Services
             return result;
         }
 
-        public async Task AddBudgetAsync(Guid userId, Guid? categoryId, decimal amountLimit, DateTime startDate, DateTime endDate, CancellationToken ct = default)
+        public async Task<OperationResult> AddBudgetAsync(Guid userId, Guid? categoryId, decimal amountLimit, DateTime startDate, DateTime endDate, CancellationToken ct = default)
         {
             if (amountLimit <= 0)
-                return;
+                return OperationResult.Fail("Le plafond du budget doit être strictement positif.");
+
+            DateTime start = startDate.Date;
+            DateTime end = endDate.Date;
+            if (start > end)
+                return OperationResult.Fail("La date de début doit être antérieure ou égale à la date de fin.");
 
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+            if (categoryId.HasValue)
+            {
+                var cat = await db.Categories.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.Id == categoryId.Value && c.UtilisateurId == userId, ct);
+                if (cat == null)
+                    return OperationResult.Fail("Catégorie introuvable.");
+                if (cat.TypeCategorie != (int)CategoryType.Expense)
+                    return OperationResult.Fail("Un budget ne peut être associé qu'à une catégorie de dépense.");
+            }
+
+            bool overlapping = await db.Budgets.AnyAsync(b =>
+                b.UtilisateurId == userId &&
+                b.CategorieId == categoryId &&
+                b.DateDebut <= end &&
+                b.DateFin >= start, ct);
+            if (overlapping)
+                return OperationResult.Fail("Un budget existe déjà pour cette catégorie sur cette période.");
+
             db.Budgets.Add(new BudgetEntity
             {
                 Id = Guid.NewGuid(),
                 UtilisateurId = userId,
                 CategorieId = categoryId,
                 MontantLimite = amountLimit,
-                DateDebut = startDate.Date,
-                DateFin = endDate.Date
+                DateDebut = start,
+                DateFin = end
             });
             await db.SaveChangesAsync(ct);
+            return OperationResult.Ok("Budget créé.");
         }
 
         public async Task DeleteBudgetAsync(Guid userId, Guid budgetId, CancellationToken ct = default)
@@ -152,15 +189,20 @@ namespace LifeBalance.Avalonia.Services
             await db.SaveChangesAsync(ct);
         }
 
-        public async Task AddContributionAsync(Guid userId, Guid goalId, decimal amount, string note = null, CancellationToken ct = default)
+        public async Task<OperationResult> AddContributionAsync(Guid userId, Guid goalId, decimal amount, string note = null, CancellationToken ct = default)
         {
             if (amount <= 0)
-                return;
+                return OperationResult.Fail("Le montant de la contribution doit être strictement positif.");
 
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
-            bool ownsGoal = await db.ObjectifsEpargne.AnyAsync(o => o.Id == goalId && o.UtilisateurId == userId, ct);
-            if (!ownsGoal)
-                return;
+            var goal = await db.ObjectifsEpargne
+                .Include(o => o.ContributionsEpargne)
+                .FirstOrDefaultAsync(o => o.Id == goalId && o.UtilisateurId == userId, ct);
+            if (goal == null)
+                return OperationResult.Fail("Objectif d'épargne introuvable.");
+
+            if (goal.Statut == 2)
+                return OperationResult.Fail("Impossible de contribuer à un objectif d'épargne archivé.");
 
             db.ContributionsEpargne.Add(new ContributionEpargneEntity
             {
@@ -170,15 +212,30 @@ namespace LifeBalance.Avalonia.Services
                 DateContribution = DateTime.Today,
                 Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
             });
+
+            decimal newTotal = goal.ContributionsEpargne.Sum(c => c.Montant) + amount;
+            if (newTotal >= goal.MontantCible && goal.Statut == 0)
+                goal.Statut = 1;
+
             await db.SaveChangesAsync(ct);
+            return OperationResult.Ok("Contribution enregistrée.");
         }
 
         public async Task DeleteSavingsGoalAsync(Guid userId, Guid goalId, CancellationToken ct = default)
         {
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
-            var goal = await db.ObjectifsEpargne.FirstOrDefaultAsync(o => o.Id == goalId && o.UtilisateurId == userId, ct);
+            var goal = await db.ObjectifsEpargne
+                .Include(o => o.ContributionsEpargne)
+                .FirstOrDefaultAsync(o => o.Id == goalId && o.UtilisateurId == userId, ct);
             if (goal == null)
                 return;
+
+            if (goal.ContributionsEpargne.Count > 0)
+            {
+                goal.Statut = 2; // Archive instead of destroying contribution history
+                await db.SaveChangesAsync(ct);
+                return;
+            }
 
             db.ObjectifsEpargne.Remove(goal);
             await db.SaveChangesAsync(ct);
@@ -205,12 +262,21 @@ namespace LifeBalance.Avalonia.Services
                 .ToListAsync(ct);
         }
 
-        public async Task AddPlannedPaymentAsync(Guid userId, Guid categoryId, string name, decimal amount, DateTime dueDate, CancellationToken ct = default)
+        public async Task<OperationResult> AddPlannedPaymentAsync(Guid userId, Guid categoryId, string name, decimal amount, DateTime dueDate, CancellationToken ct = default)
         {
-            if (string.IsNullOrWhiteSpace(name) || amount <= 0)
-                return;
+            if (string.IsNullOrWhiteSpace(name))
+                return OperationResult.Fail("Le libellé du paiement est requis.");
+            if (amount <= 0)
+                return OperationResult.Fail("Le montant doit être strictement positif.");
 
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var category = await db.Categories.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == categoryId && c.UtilisateurId == userId, ct);
+            if (category == null)
+                return OperationResult.Fail("Catégorie introuvable.");
+            if (category.TypeCategorie != (int)CategoryType.Expense)
+                return OperationResult.Fail("Un paiement planifié doit être associé à une catégorie de dépense.");
+
             db.PaiementsPlanifies.Add(new PaiementPlanifieEntity
             {
                 Id = Guid.NewGuid(),
@@ -222,6 +288,7 @@ namespace LifeBalance.Avalonia.Services
                 Statut = 0
             });
             await db.SaveChangesAsync(ct);
+            return OperationResult.Ok("Paiement planifié ajouté.");
         }
 
         /// <summary>
@@ -243,14 +310,19 @@ namespace LifeBalance.Avalonia.Services
 
             try
             {
-                var existingIdem = await db.EnregistrementsIdempotence.AsNoTracking()
+                var existingIdem = await db.EnregistrementsIdempotence
                     .FirstOrDefaultAsync(i => i.UtilisateurId == userId && i.Operation == operation && i.Cle == idempotencyKey, ct);
                 if (existingIdem != null)
                 {
-                    await tx.RollbackAsync(ct);
-                    return existingIdem.EmpreinteRequete == requestHash
-                        ? (true, "Paiement déjà confirmé (idempotent).")
-                        : (false, "Conflit de clé d'idempotence.");
+                    if (existingIdem.DateExpiration > DateTimeOffset.Now)
+                    {
+                        await tx.RollbackAsync(ct);
+                        return existingIdem.EmpreinteRequete == requestHash
+                            ? (true, "Paiement déjà confirmé (idempotent).")
+                            : (false, "Conflit de clé d'idempotence.");
+                    }
+
+                    db.EnregistrementsIdempotence.Remove(existingIdem);
                 }
 
                 var payment = await db.PaiementsPlanifies
@@ -312,6 +384,11 @@ namespace LifeBalance.Avalonia.Services
             {
                 await tx.RollbackAsync(ct);
                 return (false, "Conflit de concurrence : le paiement a été modifié entre-temps.");
+            }
+            catch (DbUpdateException)
+            {
+                await tx.RollbackAsync(ct);
+                return (false, "Conflit de requête concurrente détecté.");
             }
             catch
             {

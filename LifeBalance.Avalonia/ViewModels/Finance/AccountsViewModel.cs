@@ -16,6 +16,10 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
         private decimal? _initialBalance = 0m;
         private string _currency = "TND";
         private FinancialAccountModel _selectedAccount;
+        private string _searchText = string.Empty;
+        private int _filterTypeIndex;
+        private int _filterStatusIndex;
+        private System.Collections.Generic.List<FinancialAccountModel> _allAccounts = new System.Collections.Generic.List<FinancialAccountModel>();
 
         public AccountsViewModel()
             : this(AppServices.Accounts, AppServices.Session)
@@ -31,6 +35,7 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
             AddAccountCommand = new AsyncRelayCommand(AddAccountAsync);
             ToggleArchiveCommand = new AsyncRelayCommand<FinancialAccountModel>(ToggleArchiveAsync);
             DeleteAccountCommand = new AsyncRelayCommand<FinancialAccountModel>(DeleteAccountAsync);
+            ClearFiltersCommand = new RelayCommand(ClearFilters);
         }
 
         public ObservableCollection<FinancialAccountModel> Accounts { get; } = new ObservableCollection<FinancialAccountModel>();
@@ -40,8 +45,12 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
         public decimal? InitialBalance { get => _initialBalance; set => SetProperty(ref _initialBalance, value); }
         public string Currency { get => _currency; set => SetProperty(ref _currency, value); }
         public FinancialAccountModel SelectedAccount { get => _selectedAccount; set => SetProperty(ref _selectedAccount, value); }
+        public string SearchText { get => _searchText; set { if (SetProperty(ref _searchText, value)) ApplyFilters(); } }
+        public int FilterTypeIndex { get => _filterTypeIndex; set { if (SetProperty(ref _filterTypeIndex, value)) ApplyFilters(); } }
+        public int FilterStatusIndex { get => _filterStatusIndex; set { if (SetProperty(ref _filterStatusIndex, value)) ApplyFilters(); } }
         public bool HasNoAccounts => Accounts.Count == 0;
 
+        public RelayCommand ClearFiltersCommand { get; }
         public AsyncRelayCommand RefreshCommand { get; }
         public AsyncRelayCommand AddAccountCommand { get; }
         public AsyncRelayCommand<FinancialAccountModel> ToggleArchiveCommand { get; }
@@ -55,10 +64,8 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
             IsBusy = true;
             try
             {
-                var items = await _accountService.GetAccountsAsync(_sessionService.UserId);
-                Accounts.Clear();
-                foreach (var item in items) Accounts.Add(item);
-                RaisePropertyChanged(nameof(HasNoAccounts));
+                _allAccounts = await _accountService.GetAccountsAsync(_sessionService.UserId);
+                ApplyFilters();
             }
             catch (Exception ex)
             {
@@ -107,6 +114,36 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
 
             await _accountService.DeleteAccountAsync(_sessionService.UserId, target.Id);
             await LoadAsync();
+        }
+
+        private void ApplyFilters()
+        {
+            string q = SearchText?.Trim() ?? string.Empty;
+            Accounts.Clear();
+            foreach (var a in _allAccounts)
+            {
+                if (!string.IsNullOrEmpty(q) && !(a.Name?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false))
+                    continue;
+                if (FilterTypeIndex > 0 && a.TypeValue != FilterTypeIndex - 1)
+                    continue;
+                if (FilterStatusIndex == 1 && a.IsArchived)
+                    continue;
+                if (FilterStatusIndex == 2 && !a.IsArchived)
+                    continue;
+                Accounts.Add(a);
+            }
+            RaisePropertyChanged(nameof(HasNoAccounts));
+        }
+
+        private void ClearFilters()
+        {
+            _searchText = string.Empty;
+            _filterTypeIndex = 0;
+            _filterStatusIndex = 0;
+            RaisePropertyChanged(nameof(SearchText));
+            RaisePropertyChanged(nameof(FilterTypeIndex));
+            RaisePropertyChanged(nameof(FilterStatusIndex));
+            ApplyFilters();
         }
     }
 }

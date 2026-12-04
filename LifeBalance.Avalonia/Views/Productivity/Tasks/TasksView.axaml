@@ -116,6 +116,36 @@
           </StackPanel>
         </Border>
 
+        <!-- Filter Bar -->
+        <Border Classes="inputCard" Padding="14,10">
+          <WrapPanel Orientation="Horizontal">
+            <TextBox Text="{Binding SearchText}"
+                     Watermark="Rechercher une tâche ou un objectif..."
+                     Width="260"
+                     Margin="0,0,8,4">
+              <TextBox.InnerLeftContent>
+                <Path Data="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                      Fill="{StaticResource TexteSecondaire}"
+                      Width="14" Height="14" Stretch="Uniform"
+                      Margin="10,0,4,0" VerticalAlignment="Center" />
+              </TextBox.InnerLeftContent>
+            </TextBox>
+            <ComboBox SelectedIndex="{Binding FilterPriorityIndex}"
+                      MinWidth="160"
+                      Margin="0,0,8,4">
+              <ComboBoxItem Content="Toutes priorités" />
+              <ComboBoxItem Content="Basse" />
+              <ComboBoxItem Content="Moyenne" />
+              <ComboBoxItem Content="Haute" />
+            </ComboBox>
+            <Button Content="Réinitialiser"
+                    Classes="small ghost"
+                    Command="{Binding ClearFiltersCommand}"
+                    VerticalAlignment="Center"
+                    Margin="0,0,0,4" />
+          </WrapPanel>
+        </Border>
+
         <!-- Dynamic Kanban Columns with Drag & Drop -->
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
           <ItemsControl ItemsSource="{Binding Columns}">

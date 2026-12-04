@@ -43,6 +43,7 @@ namespace LifeBalance.Avalonia.Data
 
             modelBuilder.Entity<CategorieEntity>(e =>
             {
+                e.HasIndex(x => new { x.UtilisateurId, x.Nom, x.TypeCategorie }).IsUnique();
                 e.HasOne(x => x.Utilisateur)
                     .WithMany(u => u.Categories)
                     .HasForeignKey(x => x.UtilisateurId)
@@ -55,7 +56,7 @@ namespace LifeBalance.Avalonia.Data
                 e.HasOne(x => x.CompteFinancier)
                     .WithMany(c => c.TransactionsFinancieres)
                     .HasForeignKey(x => x.CompteFinancierId)
-                    .OnDelete(DeleteBehavior.Cascade);
+                    .OnDelete(DeleteBehavior.NoAction);
                 e.HasOne(x => x.Categorie)
                     .WithMany(c => c.TransactionsFinancieres)
                     .HasForeignKey(x => x.CategorieId)
@@ -117,6 +118,7 @@ namespace LifeBalance.Avalonia.Data
 
             modelBuilder.Entity<EnregistrementIdempotenceEntity>(e =>
             {
+                e.HasIndex(x => new { x.UtilisateurId, x.Operation, x.Cle }).IsUnique();
                 e.HasOne(x => x.Utilisateur)
                     .WithMany()
                     .HasForeignKey(x => x.UtilisateurId)
@@ -182,6 +184,7 @@ namespace LifeBalance.Avalonia.Data
 
             modelBuilder.Entity<RealisationHabitudeEntity>(e =>
             {
+                e.HasIndex(x => new { x.HabitudeId, x.RealiseLe }).IsUnique();
                 e.HasOne(x => x.Habitude)
                     .WithMany(h => h.RealisationsHabitudes)
                     .HasForeignKey(x => x.HabitudeId)

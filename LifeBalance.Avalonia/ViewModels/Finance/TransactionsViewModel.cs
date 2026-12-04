@@ -25,6 +25,7 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
         private FinancialAccountModel _filterAccount;
         private int _filterTypeIndex; // 0 = Tous, 1 = Revenus, 2 = Dépenses
         private bool _filterCurrentMonthOnly;
+        private string _searchText = string.Empty;
 
         private string _summaryText = string.Empty;
 
@@ -103,6 +104,16 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
             }
         }
 
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                if (SetProperty(ref _searchText, value))
+                    _ = LoadTransactionsOnlyAsync();
+            }
+        }
+
         public string SummaryText { get => _summaryText; private set => SetProperty(ref _summaryText, value); }
         public bool HasNoTransactions => Transactions.Count == 0;
 
@@ -172,6 +183,15 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
                 null,
                 typeFilter,
                 monthFilter);
+
+            string q = SearchText?.Trim() ?? string.Empty;
+            if (!string.IsNullOrEmpty(q))
+            {
+                items = items.Where(t =>
+                    (t.Description?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (t.CategoryName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (t.AccountName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+            }
 
             Transactions.Clear();
             foreach (var item in items) Transactions.Add(item);
@@ -256,9 +276,11 @@ namespace LifeBalance.Avalonia.ViewModels.Finance
             _filterAccount = null;
             _filterTypeIndex = 0;
             _filterCurrentMonthOnly = false;
+            _searchText = string.Empty;
             RaisePropertyChanged(nameof(FilterAccount));
             RaisePropertyChanged(nameof(FilterTypeIndex));
             RaisePropertyChanged(nameof(FilterCurrentMonthOnly));
+            RaisePropertyChanged(nameof(SearchText));
             await LoadTransactionsOnlyAsync();
         }
     }

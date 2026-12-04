@@ -15,6 +15,10 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
         private int _selectedFrequency;
         private HabitModel _selectedHabit;
         private string _weekRangeLabel = string.Empty;
+        private string _searchText = string.Empty;
+        private int _filterStatusIndex;
+        private int _filterFrequencyIndex;
+        private System.Collections.Generic.List<HabitModel> _allHabits = new System.Collections.Generic.List<HabitModel>();
 
         public HabitsViewModel()
             : this(AppServices.Habits, AppServices.Session)
@@ -36,6 +40,7 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             ValidateTodayCommand = new AsyncRelayCommand<HabitModel>(ValidateTodayAsync);
             ToggleArchiveCommand = new AsyncRelayCommand<HabitModel>(ToggleArchiveAsync);
             DeleteHabitCommand = new AsyncRelayCommand<HabitModel>(DeleteHabitAsync);
+            ClearFiltersCommand = new RelayCommand(ClearFilters);
         }
 
         public ObservableCollection<HabitModel> Habits { get; } = new ObservableCollection<HabitModel>();
@@ -66,6 +71,25 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
 
         public bool HasNoHabits => Habits.Count == 0;
 
+        public string SearchText
+        {
+            get => _searchText;
+            set { if (SetProperty(ref _searchText, value)) ApplyFilters(); }
+        }
+
+        public int FilterStatusIndex
+        {
+            get => _filterStatusIndex;
+            set { if (SetProperty(ref _filterStatusIndex, value)) ApplyFilters(); }
+        }
+
+        public int FilterFrequencyIndex
+        {
+            get => _filterFrequencyIndex;
+            set { if (SetProperty(ref _filterFrequencyIndex, value)) ApplyFilters(); }
+        }
+
+        public RelayCommand ClearFiltersCommand { get; }
         public AsyncRelayCommand RefreshCommand { get; }
         public AsyncRelayCommand AddHabitCommand { get; }
         public AsyncRelayCommand<HabitModel> ValidateTodayCommand { get; }
@@ -80,10 +104,8 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             IsBusy = true;
             try
             {
-                var items = await _habitService.GetHabitsAsync(_sessionService.UserId);
-                Habits.Clear();
-                foreach (var item in items) Habits.Add(item);
-                RaisePropertyChanged(nameof(HasNoHabits));
+                _allHabits = await _habitService.GetHabitsAsync(_sessionService.UserId);
+                ApplyFilters();
             }
             catch (Exception ex)
             {
@@ -127,6 +149,13 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             await LoadAsync();
         }
 
+        public async Task ToggleDayCompletionAsync(HabitModel habit, DateTime date)
+        {
+            if (habit == null) return;
+            await _habitService.ToggleDayCompletionAsync(_sessionService.UserId, habit.Id, date);
+            await LoadAsync();
+        }
+
         private async Task ToggleArchiveAsync(HabitModel habit)
         {
             var target = habit ?? SelectedHabit;
@@ -143,6 +172,33 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
 
             await _habitService.DeleteHabitAsync(_sessionService.UserId, target.Id);
             await LoadAsync();
+        }
+
+        private void ApplyFilters()
+        {
+            string q = SearchText?.Trim() ?? string.Empty;
+            Habits.Clear();
+            foreach (var h in _allHabits)
+            {
+                if (!string.IsNullOrEmpty(q) && !(h.Name?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false))
+                    continue;
+                if (FilterStatusIndex == 1 && !h.IsActive) continue;
+                if (FilterStatusIndex == 2 && h.IsActive) continue;
+                if (FilterFrequencyIndex > 0 && h.Frequency != FilterFrequencyIndex - 1) continue;
+                Habits.Add(h);
+            }
+            RaisePropertyChanged(nameof(HasNoHabits));
+        }
+
+        private void ClearFilters()
+        {
+            _searchText = string.Empty;
+            _filterStatusIndex = 0;
+            _filterFrequencyIndex = 0;
+            RaisePropertyChanged(nameof(SearchText));
+            RaisePropertyChanged(nameof(FilterStatusIndex));
+            RaisePropertyChanged(nameof(FilterFrequencyIndex));
+            ApplyFilters();
         }
     }
 }

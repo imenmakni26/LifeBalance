@@ -18,7 +18,7 @@ namespace LifeBalance.Avalonia.Services
         Task AddColumnAsync(Guid userId, Guid boardId, string name, bool isCompleted = false, CancellationToken ct = default);
         Task<(bool Success, string Message)> DeleteCustomColumnAsync(Guid userId, Guid columnId, CancellationToken ct = default);
         Task AddTaskAsync(Guid userId, Guid columnId, string title, int priority, DateTime? dueDate = null, Guid? goalId = null, CancellationToken ct = default);
-        Task UpdateTaskAsync(Guid userId, Guid taskId, string title, int priority, DateTime? dueDate = null, CancellationToken ct = default);
+        Task UpdateTaskAsync(Guid userId, Guid taskId, string title, int priority, DateTime? dueDate = null, Guid? goalId = null, bool updateGoalLink = false, CancellationToken ct = default);
         Task DeleteTaskAsync(Guid userId, Guid taskId, CancellationToken ct = default);
         Task MoveTaskToColumnAsync(Guid userId, Guid taskId, Guid targetColumnId, CancellationToken ct = default);
         Task MoveOrReorderTaskAsync(Guid userId, Guid taskId, Guid targetColumnId, int? targetIndex = null, CancellationToken ct = default);
@@ -90,6 +90,34 @@ namespace LifeBalance.Avalonia.Services
 
             if (columns.Count == 0)
                 return columns;
+
+            // Normalize duplicate completed columns at the database/service level
+            var completedCols = columns.Where(c => c.IsCompleted).ToList();
+            if (completedCols.Count > 1)
+            {
+                await NormalizeDuplicateCompletedColumnsAsync(db, boardId, ct);
+                columns = await db.ColonnesTaches.AsNoTracking()
+                    .Where(c => c.TableauId == boardId && c.TableauTaches.UtilisateurId == userId)
+                    .OrderBy(c => c.Position)
+                    .Select(c => new TaskColumnModel
+                    {
+                        Id = c.Id,
+                        BoardId = c.TableauId,
+                        Name = c.Nom,
+                        Position = c.Position,
+                        IsCompleted = c.EstTerminee
+                    })
+                    .ToListAsync(ct);
+            }
+
+            foreach (var col in columns)
+            {
+                col.Status = col.IsCompleted
+                    ? TaskColumnStatus.Completed
+                    : (string.Equals(col.Name, "En cours", StringComparison.OrdinalIgnoreCase)
+                        ? TaskColumnStatus.InProgress
+                        : TaskColumnStatus.Todo);
+            }
 
             var tasks = await db.Taches.AsNoTracking()
                 .Where(t => t.ColonneTaches.TableauId == boardId && t.ColonneTaches.TableauTaches.UtilisateurId == userId)
@@ -223,6 +251,13 @@ namespace LifeBalance.Avalonia.Services
             if (string.IsNullOrWhiteSpace(title))
                 return;
 
+            string trimmedTitle = title.Trim();
+            if (trimmedTitle.Length > 200)
+                trimmedTitle = trimmedTitle.Substring(0, 200);
+
+            if (!Enum.IsDefined(typeof(TaskPriority), priority))
+                priority = (int)TaskPriority.Medium;
+
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var column = await db.ColonnesTaches
                 .FirstOrDefaultAsync(c => c.Id == columnId && c.TableauTaches.UtilisateurId == userId, ct);
@@ -239,9 +274,9 @@ namespace LifeBalance.Avalonia.Services
             {
                 Id = Guid.NewGuid(),
                 ColonneId = columnId,
-                Titre = title.Trim(),
+                Titre = trimmedTitle,
                 Priorite = priority,
-                DateEcheance = dueDate,
+                DateEcheance = dueDate?.Date,
                 Position = maxPos + 1,
                 DateCreation = now,
                 DateCompletion = column.EstTerminee ? now : null
@@ -264,20 +299,46 @@ namespace LifeBalance.Avalonia.Services
             await db.SaveChangesAsync(ct);
         }
 
-        public async Task UpdateTaskAsync(Guid userId, Guid taskId, string title, int priority, DateTime? dueDate = null, CancellationToken ct = default)
+        public async Task UpdateTaskAsync(Guid userId, Guid taskId, string title, int priority, DateTime? dueDate = null, Guid? goalId = null, bool updateGoalLink = false, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(title))
                 return;
 
+            string trimmedTitle = title.Trim();
+            if (trimmedTitle.Length > 200)
+                trimmedTitle = trimmedTitle.Substring(0, 200);
+
+            if (!Enum.IsDefined(typeof(TaskPriority), priority))
+                priority = (int)TaskPriority.Medium;
+
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var task = await db.Taches
+                .Include(t => t.TachesObjectifs)
                 .FirstOrDefaultAsync(t => t.Id == taskId && t.ColonneTaches.TableauTaches.UtilisateurId == userId, ct);
             if (task == null)
                 return;
 
-            task.Titre = title.Trim();
+            task.Titre = trimmedTitle;
             task.Priorite = priority;
-            task.DateEcheance = dueDate;
+            task.DateEcheance = dueDate?.Date;
+
+            if (updateGoalLink)
+            {
+                db.TachesObjectifs.RemoveRange(task.TachesObjectifs);
+                if (goalId.HasValue)
+                {
+                    bool ownsGoal = await db.ObjectifsPersonnels.AnyAsync(g => g.Id == goalId.Value && g.UtilisateurId == userId, ct);
+                    if (ownsGoal)
+                    {
+                        db.TachesObjectifs.Add(new TacheObjectifEntity
+                        {
+                            TacheId = task.Id,
+                            ObjectifId = goalId.Value
+                        });
+                    }
+                }
+            }
+
             await db.SaveChangesAsync(ct);
         }
 
@@ -306,11 +367,12 @@ namespace LifeBalance.Avalonia.Services
             try
             {
                 var task = await db.Taches
+                    .Include(t => t.ColonneTaches)
                     .FirstOrDefaultAsync(t => t.Id == taskId && t.ColonneTaches.TableauTaches.UtilisateurId == userId, ct);
                 var targetColumn = await db.ColonnesTaches
                     .FirstOrDefaultAsync(c => c.Id == targetColumnId && c.TableauTaches.UtilisateurId == userId, ct);
 
-                if (task == null || targetColumn == null)
+                if (task == null || targetColumn == null || task.ColonneTaches.TableauId != targetColumn.TableauId)
                 {
                     await tx.RollbackAsync(ct);
                     return;
@@ -424,5 +486,44 @@ namespace LifeBalance.Avalonia.Services
             string.Equals(name, "En cours", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(name, "Terminé", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(name, "Terminée", StringComparison.OrdinalIgnoreCase);
+
+        private static async Task NormalizeDuplicateCompletedColumnsAsync(LifeBalanceDbContext db, Guid boardId, CancellationToken ct)
+        {
+            var completedCols = await db.ColonnesTaches
+                .Where(c => c.TableauId == boardId && c.EstTerminee)
+                .OrderBy(c => c.Position)
+                .ToListAsync(ct);
+
+            if (completedCols.Count <= 1)
+                return;
+
+            var primary = completedCols.FirstOrDefault(c => string.Equals(c.Nom, "Terminé", StringComparison.OrdinalIgnoreCase))
+                          ?? completedCols[0];
+            var duplicates = completedCols.Where(c => c.Id != primary.Id).ToList();
+
+            int maxPos = await db.Taches
+                .Where(t => t.ColonneId == primary.Id)
+                .Select(t => (int?)t.Position)
+                .MaxAsync(ct) ?? 0;
+
+            foreach (var dup in duplicates)
+            {
+                var dupTasks = await db.Taches
+                    .Where(t => t.ColonneId == dup.Id)
+                    .OrderBy(t => t.Position)
+                    .ToListAsync(ct);
+
+                foreach (var t in dupTasks)
+                {
+                    t.ColonneId = primary.Id;
+                    t.Position = ++maxPos;
+                    t.DateCompletion ??= DateTimeOffset.Now;
+                }
+
+                db.ColonnesTaches.Remove(dup);
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
     }
 }

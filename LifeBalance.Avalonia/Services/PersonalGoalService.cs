@@ -14,7 +14,8 @@ namespace LifeBalance.Avalonia.Services
     {
         Task<List<PersonalGoalModel>> GetGoalsAsync(Guid userId, CancellationToken ct = default);
         Task AddGoalAsync(Guid userId, string name, string description, DateTime? targetDate, CancellationToken ct = default);
-        Task UpdateStatusAsync(Guid userId, Guid goalId, int status, CancellationToken ct = default);
+        Task<bool> UpdateStatusAsync(Guid userId, Guid goalId, int status, CancellationToken ct = default);
+        Task<bool> TogglePauseAsync(Guid userId, Guid goalId, CancellationToken ct = default);
         Task DeleteGoalAsync(Guid userId, Guid goalId, CancellationToken ct = default);
         Task<List<GoalTaskLinkItem>> GetTasksForGoalAsync(Guid userId, Guid goalId, CancellationToken ct = default);
         Task SetTaskGoalLinkAsync(Guid userId, Guid goalId, Guid taskId, bool isLinked, CancellationToken ct = default);
@@ -45,7 +46,8 @@ namespace LifeBalance.Avalonia.Services
                     Description = op.Description,
                     TargetDate = op.DateCible,
                     Status = op.Statut,
-                    LinkedTasksCount = op.TachesObjectifs.Count
+                    LinkedTasksCount = op.TachesObjectifs.Count,
+                    CompletedTasksCount = op.TachesObjectifs.Count(to => to.Tache.DateCompletion != null)
                 })
                 .ToListAsync(ct);
         }
@@ -68,16 +70,39 @@ namespace LifeBalance.Avalonia.Services
             await db.SaveChangesAsync(ct);
         }
 
-        public async Task UpdateStatusAsync(Guid userId, Guid goalId, int status, CancellationToken ct = default)
+        public async Task<bool> UpdateStatusAsync(Guid userId, Guid goalId, int status, CancellationToken ct = default)
+        {
+            if (!Enum.IsDefined(typeof(PersonalGoalStatus), status))
+                return false;
+
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+            var goal = await db.ObjectifsPersonnels
+                .FirstOrDefaultAsync(op => op.Id == goalId && op.UtilisateurId == userId, ct);
+            if (goal == null)
+                return false;
+
+            goal.Statut = status;
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+
+        public async Task<bool> TogglePauseAsync(Guid userId, Guid goalId, CancellationToken ct = default)
         {
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var goal = await db.ObjectifsPersonnels
                 .FirstOrDefaultAsync(op => op.Id == goalId && op.UtilisateurId == userId, ct);
             if (goal == null)
-                return;
+                return false;
 
-            goal.Statut = status;
+            if (goal.Statut == (int)PersonalGoalStatus.Active)
+                goal.Statut = (int)PersonalGoalStatus.Paused;
+            else if (goal.Statut == (int)PersonalGoalStatus.Paused)
+                goal.Statut = (int)PersonalGoalStatus.Active;
+            else
+                return false;
+
             await db.SaveChangesAsync(ct);
+            return true;
         }
 
         public async Task DeleteGoalAsync(Guid userId, Guid goalId, CancellationToken ct = default)
@@ -89,7 +114,14 @@ namespace LifeBalance.Avalonia.Services
             if (goal == null)
                 return;
 
-            db.TachesObjectifs.RemoveRange(goal.TachesObjectifs);
+            // Archive goals with historical linked-task data rather than silently destroying history
+            if (goal.TachesObjectifs.Count > 0)
+            {
+                goal.Statut = (int)PersonalGoalStatus.Archived;
+                await db.SaveChangesAsync(ct);
+                return;
+            }
+
             db.ObjectifsPersonnels.Remove(goal);
             await db.SaveChangesAsync(ct);
         }

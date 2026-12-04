@@ -32,6 +32,10 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
         private bool _isDeleteColumnConfirmVisible;
         private string _deleteColumnConfirmMessage = string.Empty;
 
+        private string _searchText = string.Empty;
+        private int _filterPriorityIndex;
+        private System.Collections.Generic.List<TaskColumnModel> _allColumns = new System.Collections.Generic.List<TaskColumnModel>();
+
         public TasksViewModel()
             : this(AppServices.TaskBoards, AppServices.PersonalGoals, AppServices.Session)
         {
@@ -58,6 +62,7 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
             RequestDeleteColumnCommand = new RelayCommand<TaskColumnModel>(RequestDeleteColumn);
             ConfirmDeleteColumnCommand = new AsyncRelayCommand(ConfirmDeleteColumnAsync);
             CancelDeleteColumnCommand = new RelayCommand(CancelDeleteColumn);
+            ClearFiltersCommand = new RelayCommand(ClearFilters);
         }
 
         public ObservableCollection<TaskBoardModel> Boards { get; } = new ObservableCollection<TaskBoardModel>();
@@ -145,6 +150,27 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
         public RelayCommand<TaskItemModel> SelectTaskCommand { get; }
         public AsyncRelayCommand CreateBoardCommand { get; }
         public AsyncRelayCommand AddColumnCommand { get; }
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                if (SetProperty(ref _searchText, value))
+                    ApplyFilters();
+            }
+        }
+
+        public int FilterPriorityIndex
+        {
+            get => _filterPriorityIndex;
+            set
+            {
+                if (SetProperty(ref _filterPriorityIndex, value))
+                    ApplyFilters();
+            }
+        }
+
+        public RelayCommand ClearFiltersCommand { get; }
         public RelayCommand<TaskColumnModel> RequestDeleteColumnCommand { get; }
         public AsyncRelayCommand ConfirmDeleteColumnCommand { get; }
         public RelayCommand CancelDeleteColumnCommand { get; }
@@ -241,11 +267,49 @@ namespace LifeBalance.Avalonia.ViewModels.Productivity
                 }
             }
 
-            Columns.Clear();
-            foreach (var c in displayCols)
+            _allColumns = displayCols;
+            ApplyFilters();
+        }
+
+        private void ApplyFilters()
+        {
+            string q = SearchText?.Trim() ?? string.Empty;
+            int? prio = FilterPriorityIndex switch
             {
-                Columns.Add(c);
+                1 => 0,
+                2 => 1,
+                3 => 2,
+                _ => null
+            };
+
+            Columns.Clear();
+            foreach (var col in _allColumns)
+            {
+                Columns.Add(new TaskColumnModel
+                {
+                    Id = col.Id,
+                    BoardId = col.BoardId,
+                    Name = col.Name,
+                    Position = col.Position,
+                    IsCompleted = col.IsCompleted,
+                    Tasks = (col.Tasks ?? Enumerable.Empty<TaskItemModel>())
+                        .Where(t =>
+                            (string.IsNullOrEmpty(q) ||
+                             (t.Title?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                             (t.LinkedGoalName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+                            (!prio.HasValue || t.Priority == prio.Value))
+                        .ToList()
+                });
             }
+        }
+
+        private void ClearFilters()
+        {
+            _searchText = string.Empty;
+            _filterPriorityIndex = 0;
+            RaisePropertyChanged(nameof(SearchText));
+            RaisePropertyChanged(nameof(FilterPriorityIndex));
+            ApplyFilters();
         }
         private void SelectTask(TaskItemModel task)
         {

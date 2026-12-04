@@ -13,9 +13,9 @@ namespace LifeBalance.Avalonia.Services
     public interface IFinanceAccountService
     {
         Task<List<FinancialAccountModel>> GetAccountsAsync(Guid userId, bool activeOnly = false, CancellationToken ct = default);
-        Task AddAccountAsync(Guid userId, string name, int type, decimal initialBalance, string currency = "TND", CancellationToken ct = default);
+        Task<OperationResult> AddAccountAsync(Guid userId, string name, int type, decimal initialBalance, string currency = "TND", CancellationToken ct = default);
         Task ToggleArchiveAsync(Guid userId, Guid accountId, CancellationToken ct = default);
-        Task DeleteAccountAsync(Guid userId, Guid accountId, CancellationToken ct = default);
+        Task<OperationResult> DeleteAccountAsync(Guid userId, Guid accountId, CancellationToken ct = default);
     }
 
     public sealed class FinanceAccountService : IFinanceAccountService
@@ -51,14 +51,17 @@ namespace LifeBalance.Avalonia.Services
                 .ToListAsync(ct);
         }
 
-        public async Task AddAccountAsync(Guid userId, string name, int type, decimal initialBalance, string currency = "TND", CancellationToken ct = default)
+        public async Task<OperationResult> AddAccountAsync(Guid userId, string name, int type, decimal initialBalance, string currency = "TND", CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(name))
-                return;
+                return OperationResult.Fail("Le nom du compte est requis.");
+
+            if (!Enum.IsDefined(typeof(AccountType), type))
+                return OperationResult.Fail("Type de compte invalide.");
 
             string normCurrency = string.IsNullOrWhiteSpace(currency) ? "TND" : currency.Trim().ToUpperInvariant();
-            if (normCurrency.Length > 3)
-                normCurrency = normCurrency.Substring(0, 3);
+            if (!string.Equals(normCurrency, "TND", StringComparison.OrdinalIgnoreCase))
+                return OperationResult.Fail("Seule la devise TND est supportée dans la version actuelle.");
 
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             db.ComptesFinanciers.Add(new CompteFinancierEntity
@@ -68,10 +71,11 @@ namespace LifeBalance.Avalonia.Services
                 Nom = name.Trim(),
                 TypeCompte = type,
                 SoldeInitial = initialBalance,
-                Devise = normCurrency,
+                Devise = "TND",
                 EstArchive = false
             });
             await db.SaveChangesAsync(ct);
+            return OperationResult.Ok("Compte créé.");
         }
 
         public async Task ToggleArchiveAsync(Guid userId, Guid accountId, CancellationToken ct = default)
@@ -86,16 +90,26 @@ namespace LifeBalance.Avalonia.Services
             await db.SaveChangesAsync(ct);
         }
 
-        public async Task DeleteAccountAsync(Guid userId, Guid accountId, CancellationToken ct = default)
+        public async Task<OperationResult> DeleteAccountAsync(Guid userId, Guid accountId, CancellationToken ct = default)
         {
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var account = await db.ComptesFinanciers
                 .FirstOrDefaultAsync(c => c.Id == accountId && c.UtilisateurId == userId, ct);
             if (account == null)
-                return;
+                return OperationResult.Fail("Compte introuvable.");
+
+            bool hasTransactions = await db.TransactionsFinancieres
+                .AnyAsync(t => t.CompteFinancierId == accountId, ct);
+            if (hasTransactions)
+            {
+                account.EstArchive = true;
+                await db.SaveChangesAsync(ct);
+                return OperationResult.Fail("Ce compte possède un historique financier et ne peut pas être supprimé définitivement. Il a été archivé.");
+            }
 
             db.ComptesFinanciers.Remove(account);
             await db.SaveChangesAsync(ct);
+            return OperationResult.Ok("Compte supprimé.");
         }
     }
 }

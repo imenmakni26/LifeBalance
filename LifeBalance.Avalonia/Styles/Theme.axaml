@@ -281,24 +281,40 @@
   </Style>
 
   <Style Selector="TextBox">
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Background" Value="#F1F5F9" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="MinHeight" Value="38" />
     <Setter Property="Padding" Value="10,7" />
     <Setter Property="CornerRadius" Value="8" />
   </Style>
 
   <Style Selector="ComboBox">
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Background" Value="#F1F5F9" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="MinHeight" Value="38" />
     <Setter Property="Padding" Value="10,4" />
     <Setter Property="CornerRadius" Value="8" />
   </Style>
 
+  <Style Selector="ComboBox:focus-within">
+    <Setter Property="BorderBrush" Value="{StaticResource BordureFocus}" />
+  </Style>
+
   <Style Selector="NumericUpDown">
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Background" Value="#F1F5F9" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="MinHeight" Value="38" />
     <Setter Property="CornerRadius" Value="8" />
   </Style>
 
   <Style Selector="DatePicker">
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Background" Value="#F1F5F9" />
+    <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="MinHeight" Value="38" />
     <Setter Property="CornerRadius" Value="8" />
   </Style>
 
