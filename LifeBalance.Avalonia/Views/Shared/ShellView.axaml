@@ -35,6 +35,16 @@
         <!-- Navigation Groups -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
           <StackPanel Spacing="3">
+            <Button x:Name="DashboardButton"
+                    Classes="nav active"
+                    Margin="0,0,0,10"
+                    Click="DashboardButton_Click">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Border Width="7" Height="7" CornerRadius="2" Background="#93C5FD" VerticalAlignment="Center" />
+                <TextBlock Text="Vue d'ensemble" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
             <TextBlock Text="PRODUCTIVITY" Classes="sidebarSection" />
             <Button x:Name="TasksButton"
                     Classes="nav"
@@ -62,14 +72,6 @@
             </Button>
 
             <TextBlock Text="FINANCE" Classes="sidebarSection" Margin="12,18,0,4" />
-            <Button x:Name="DashboardButton"
-                    Classes="nav active"
-                    Click="DashboardButton_Click">
-              <StackPanel Orientation="Horizontal" Spacing="10">
-                <Border Width="7" Height="7" CornerRadius="2" Background="#93C5FD" VerticalAlignment="Center" />
-                <TextBlock Text="Vue d'ensemble" Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
             <Button x:Name="AccountsButton"
                     Classes="nav"
                     Click="AccountsButton_Click">
